@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Account } from '../lib/api'
 import NomadLogo from './NomadLogo'
 
-const items = [
+export const items = [
   ['Overview', LayoutGrid], ['Calendar', CalendarDays], ['Transactions', ArrowLeftRight], ['Patterns', Activity], ['Subscriptions', Repeat],
   ['Anomalies', AlertTriangle], ['Simulator', SlidersHorizontal], ['Sync & Rules', Settings2],
 ] as const
@@ -16,9 +16,9 @@ export const LABEL: Record<Page, string> = {
 }
 
 export default function Sidebar({ accounts, page, go, unreviewed, review }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number; review: () => void }) {
-  const [open, setOpen] = useState(() => window.innerWidth > 900)
+  const [open, setOpen] = useState(() => window.innerWidth > 1024)
   return (
-    <aside className={`${open ? 'w-60' : 'w-16'} shrink-0 h-screen sticky top-0 z-10 bg-sidebar flex flex-col shadow-[4px_0_0_0_#2C2870]`}>
+    <aside className={`${open ? 'w-60' : 'w-16'} shrink-0 h-screen sticky top-0 z-10 bg-sidebar hidden md:flex flex-col shadow-[4px_0_0_0_#2C2870]`}>
       <div className={`h-16 flex items-center ${open ? 'px-5' : 'justify-center'}`}><NomadLogo compact={!open} /></div>
       <nav className="flex-1 pt-2">
         {items.map(([name, Icon]) => <div key={name} className="relative">
@@ -36,14 +36,7 @@ export default function Sidebar({ accounts, page, go, unreviewed, review }: { ac
       </nav>
       {open && <div className="px-5 py-3 border-t border-[#221E5C] space-y-1.5">
         <p className="text-[11px] text-text-secondary mb-1">Dostop do banke še</p>
-        {accounts.map(a => {
-          const days = a.consent_valid_until ? Math.ceil((Date.parse(a.consent_valid_until) - Date.now()) / 864e5) : null
-          return <div key={a.id} className="flex justify-between text-xs text-text-secondary"
-            title={`${a.name}: dostop do banke ${days === null ? 'ni nastavljen' : days > 0 ? `poteče čez ${days} dni` : 'je potekel'}`}>
-            <span>{a.id === 'nlb_eur' ? 'NLB' : 'Revolut'}</span>
-            <span className={`num ${days !== null && days < 14 ? 'text-[#FFD23F]' : ''}`}>{days === null ? '–' : `${Math.max(days, 0)} d`}</span>
-          </div>
-        })}
+        <Consent accounts={accounts} />
       </div>}
       <button onClick={() => go('Sync & Rules')} aria-label="Nastavitve" title="Nastavitve"
         className={`h-11 border-t border-[#221E5C] flex items-center gap-3 text-sm text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
@@ -53,9 +46,25 @@ export default function Sidebar({ accounts, page, go, unreviewed, review }: { ac
         <button onClick={() => setOpen(!open)} aria-label="Skrij ali pokaži meni" className="p-1 -ml-1 text-text-secondary hover:text-text-primary">
           <PanelLeft size={18} strokeWidth={1.5} />
         </button>
-        {open && <span className="px text-[8px] text-text-secondary" title={__APP_COMMIT__ ? `Različica ${__APP_VERSION__}, commit ${__APP_COMMIT__}` : `Različica ${__APP_VERSION__}`}>
-          v{__APP_VERSION__}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>}
+        {open && <Version />}
       </div>
     </aside>
   )
 }
+
+/** Days left on each bank consent (shown in the sidebar and in the phone "Več" sheet). */
+export function Consent({ accounts }: { accounts: Account[] }) {
+  return <>
+    {accounts.map(a => {
+          const days = a.consent_valid_until ? Math.ceil((Date.parse(a.consent_valid_until) - Date.now()) / 864e5) : null
+          return <div key={a.id} className="flex justify-between text-xs text-text-secondary"
+            title={`${a.name}: dostop do banke ${days === null ? 'ni nastavljen' : days > 0 ? `poteče čez ${days} dni` : 'je potekel'}`}>
+            <span>{a.id === 'nlb_eur' ? 'NLB' : 'Revolut'}</span>
+            <span className={`num ${days !== null && days < 14 ? 'text-[#FFD23F]' : ''}`}>{days === null ? '–' : `${Math.max(days, 0)} d`}</span>
+          </div>
+        })}
+  </>
+}
+
+export const Version = () => <span className="px text-[8px] text-text-secondary" title={__APP_COMMIT__ ? `Različica ${__APP_VERSION__}, commit ${__APP_COMMIT__}` : `Različica ${__APP_VERSION__}`}>
+  v{__APP_VERSION__}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>

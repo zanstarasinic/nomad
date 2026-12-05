@@ -55,16 +55,16 @@ export default function Calendar({ data, month, setMonth, thisMonth }: { data: D
   const scale = Math.max(...categories.map(c => c.total[length]), 1)
 
   return (
-    <main className="relative flex-1 min-w-0 px-5 py-8 md:px-12 md:py-10 max-w-[1360px] mx-auto">
-      <header className="on-sky flex flex-wrap items-center gap-3 min-h-[88px]">
+    <main className="relative flex-1 min-w-0 px-4 pt-4 md:px-12 md:pt-10 pb-tab max-w-[1360px] mx-auto">
+      <header className="on-sky flex flex-wrap items-center gap-3 min-h-[56px] md:min-h-[88px]">
         <h1 className="sr-only">Koledar</h1>
         <div className="flex items-center gap-1 mr-auto -ml-2">
-          <button aria-label="Prejšnji mesec" className="p-2 rounded-full hover:bg-white/15" onClick={() => setMonth(shift(month, -1))}><ChevronLeft size={20} strokeWidth={1.75} /></button>
+          <button aria-label="Prejšnji mesec" className="p-3 md:p-2 rounded-full hover:bg-white/15" onClick={() => setMonth(shift(month, -1))}><ChevronLeft size={20} strokeWidth={1.75} /></button>
           <span className="px text-[12px] sm:text-[14px] min-w-[150px] text-center whitespace-nowrap uppercase">{monthName(month)}</span>
-          <button aria-label="Naslednji mesec" className="p-2 rounded-full hover:bg-surface-hover disabled:opacity-30" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}><ChevronRight size={20} strokeWidth={1.75} /></button>
+          <button aria-label="Naslednji mesec" className="p-3 md:p-2 rounded-full hover:bg-surface-hover disabled:opacity-30" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}><ChevronRight size={20} strokeWidth={1.75} /></button>
         </div>
       </header>
-      <section className="mt-10"><MonthCalendar month={shown} length={length} known={known} spent={days} variable={daily} budget={target / length} bills={bills}
+      <section className="mt-3 md:mt-10"><MonthCalendar month={shown} length={length} known={known} spent={days} variable={daily} budget={target / length} bills={bills}
         day={day} setDay={setDay} focus={focus} isToday={d => current && d === known} /></section>
 
       {txs.error ? <div className="mt-8 space-y-3"><p role="alert" className="text-[#FFD23F]">{txs.error}</p><button className="btn !bg-surface-hover" onClick={txs.reload}>Try again</button></div>

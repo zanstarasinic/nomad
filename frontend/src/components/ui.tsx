@@ -2,7 +2,7 @@ import PxSelect from './PxSelect'
 import type { ReactNode } from 'react'
 
 export const Title = ({ name, children }: { name: string; children?: ReactNode }) =>
-  <header className="flex flex-wrap items-center gap-3 pb-6 min-h-[88px]"><h1 className="text-[20px] sm:text-[24px] mr-auto text-[#FFD23F] [text-shadow:4px_4px_0_#050414]">{name}<span className="blink text-[#2CE8F5]">_</span></h1>{children}</header>
+  <header className="flex flex-wrap items-center gap-3 pb-2 min-h-[56px] md:pb-6 md:min-h-[88px]"><h1 className="text-[20px] sm:text-[24px] mr-auto text-[#FFD23F] [text-shadow:4px_4px_0_#050414]">{name}<span className="blink text-[#2CE8F5]">_</span></h1>{children}</header>
 
 export const State = ({ error, retry }: { error: string; retry: () => void }) => error
   ? <div className="card text-center space-y-4"><p role="alert" className="text-[#FFD23F]">{error}</p><button className="btn" onClick={retry}>Poskusi znova</button></div>

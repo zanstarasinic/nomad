@@ -52,12 +52,15 @@ export default function Transactions({ reviewFirst, changed, initial = {} }: { r
   return (
     <main className="page">
       <Title name="Transakcije">{data && <span className="label"><span className="num">{data.length}</span> · porabljeno <span className="num">{eur(spent, 0)}</span></span>}</Title>
-      <div className="flex flex-wrap gap-3">
-        <input aria-label="Iskanje" placeholder="Išči trgovca ali opis" className="field flex-1 !min-w-[200px]" value={text} onChange={e => setText(e.target.value)} />
-        <input aria-label="Mesec" type="month" className={`field num ${month ? '' : 'text-text-secondary'}`} value={month} onChange={e => setMonth(e.target.value)} />
-        <PxSelect aria-label="Kategorija" className="min-w-[200px]" value={category} onChange={setCategory} options={[{ value: '', label: 'Vse kategorije' }, ...CATEGORIES]} />
-        <PxSelect aria-label="Banka" className="min-w-[140px]" value={source} onChange={setSource} options={[{ value: '', label: 'Obe banki' }, { value: 'nlb', label: 'NLB' }, { value: 'revolut', label: 'Revolut' }]} />
-        <label className="btn cursor-pointer"><input type="checkbox" checked={unreviewed} onChange={e => setUnreviewed(e.target.checked)} />Za pregled</label>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        <input aria-label="Iskanje" type="search" enterKeyHint="search" placeholder="Išči trgovca ali opis" className="field col-span-2 sm:flex-1 sm:!min-w-[200px]" value={text} onChange={e => setText(e.target.value)} />
+        <span className="relative min-w-0 grid">
+          <input aria-label="Mesec" type="month" className={`field num w-full ${month ? '' : 'text-transparent'}`} value={month} onChange={e => setMonth(e.target.value)} />
+          {!month && <span aria-hidden="true" className="pointer-events-none absolute left-3 inset-y-0 flex items-center text-text-secondary">Vsi meseci</span>}
+        </span>
+        <PxSelect aria-label="Kategorija" className="min-w-0 sm:min-w-[200px]" value={category} onChange={setCategory} options={[{ value: '', label: 'Vse kategorije' }, ...CATEGORIES]} />
+        <PxSelect aria-label="Banka" className="min-w-0 sm:min-w-[140px]" value={source} onChange={setSource} options={[{ value: '', label: 'Obe banki' }, { value: 'nlb', label: 'NLB' }, { value: 'revolut', label: 'Revolut' }]} />
+        <label className="btn cursor-pointer !m-0 sm:!m-[3px]"><input type="checkbox" checked={unreviewed} onChange={e => setUnreviewed(e.target.checked)} />Za pregled</label>
       </div>
       {error || !data ? <State error={error} retry={reload} /> : <section className="card !p-0 overflow-hidden">
         <table className="hidden sm:table w-full text-sm table-fixed">

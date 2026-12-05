@@ -1,6 +1,7 @@
 import { Plus, Trash2, X } from '../lib/icons'
 import PxSelect from './PxSelect'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CATEGORIES, eur, getTransactions, linkFlik, patchTx, saveSplits, unlink, type Tx } from '../lib/api'
 
 const TABS = ['Kategorija in pravilo', 'Razdeli račun', 'Poveži Flik'] as const
@@ -13,8 +14,10 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'   // the page behind the sheet stays put
     addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
+    return () => { removeEventListener('keydown', key); document.body.style.overflow = overflow }
   }, [close])
 
   async function run(action: () => Promise<unknown>, done?: () => void) {
@@ -22,9 +25,10 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
     try { await action(); await changed(); done?.() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const props = { tx, run, busy, close }
-  return <>
-    <div className="!mt-0 fixed inset-0 bg-black/60 z-10" onClick={close} />
-    <aside role="dialog" aria-label={tx.merchant_clean} className="!mt-0 fixed right-0 top-0 h-screen w-[420px] max-w-full bg-surface rounded-l-[20px] z-20 flex flex-col">
+  return createPortal(<>
+    <div className="!mt-0 fade-in fixed inset-0 bg-[#050414]/70 z-[60]" onClick={close} />
+    <aside role="dialog" aria-label={tx.merchant_clean} className="!mt-0 sheet md:animate-none fixed z-[61] inset-x-0 bottom-0 max-h-[90dvh] shadow-[0_-4px_0_0_#4B45A8] md:inset-x-auto md:right-0 md:top-0 md:max-h-none md:h-screen md:w-[420px] md:shadow-[-4px_0_0_0_#4B45A8] bg-surface flex flex-col"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="p-5 flex items-start gap-3">
         <div className="min-w-0 mr-auto">
           <h2 className="text-lg font-semibold truncate" title={tx.raw_description}>{tx.merchant_clean}</h2>
@@ -32,11 +36,11 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
           <p className="num text-2xl font-semibold mt-3">{eur(tx.effective_amount)}</p>
           {tx.effective_amount !== tx.amount && <p className="num text-xs text-text-secondary">Plačano {eur(tx.amount)}</p>}
         </div>
-        <button aria-label="Zapri" onClick={close} className="text-text-secondary hover:text-text-primary"><X size={20} strokeWidth={1.5} /></button>
+        <button aria-label="Zapri" onClick={close} className="-m-2 grid place-items-center w-11 h-11 text-text-secondary hover:text-text-primary"><X size={22} strokeWidth={1.5} /></button>
       </div>
-      <div role="tablist" className="flex border-b border-border px-5 gap-5">
+      <div role="tablist" className="flex border-b border-border px-5 gap-5 overflow-x-auto [scrollbar-width:none] shrink-0">
         {TABS.map(t => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { setTab(t); setError('') }}
-          className={`py-2.5 text-sm border-b-2 ${t === tab ? 'border-[#2CE8F5] text-text-primary' : 'border-transparent text-text-secondary'}`}>{t}</button>)}
+          className={`py-3 text-sm whitespace-nowrap border-b-2 ${t === tab ? 'border-[#2CE8F5] text-text-primary' : 'border-transparent text-text-secondary'}`}>{t}</button>)}
       </div>
       <div className="p-5 overflow-y-auto flex-1 space-y-4">
         {error && <p role="alert" className="text-sm text-nomad-orange">{error}</p>}
@@ -45,7 +49,7 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
           : tab === TABS[1] ? <SplitTab key={`${tx.effective_amount}-${tx.splits.length}`} {...props} /> : <FlikTab {...props} />}
       </div>
     </aside>
-  </>
+  </>, document.body)
 }
 
 type P = { tx: Tx; run: (a: () => Promise<unknown>, done?: () => void) => void; busy: boolean; close: () => void }

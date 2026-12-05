@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Sidebar, { PAGES, type Page } from './components/Sidebar'
+import TabBar from './components/TabBar'
 import { State } from './components/ui'
 import { getOverview } from './lib/api'
 import { useData } from './lib/useData'
@@ -26,7 +27,7 @@ export default function App() {
   const [filter, setFilter] = useState<{ category?: string; month?: string }>({})
   const [month, setMonth] = useState(() => new URLSearchParams(location.search).get('month') ?? thisMonth)
   const { data, error, reload } = useData(() => getOverview(month), month)
-  useEffect(() => { const f = () => setPage(fromHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { setPage(fromHash()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const weather = weatherOf(data, thisMonth)
   const go = (p: Page, f: { category?: string; month?: string } = {}) => { setReview(false); setFilter(f); location.hash = encodeURIComponent(p); setPage(p); scrollTo(0, 0) }
   return (
@@ -40,6 +41,7 @@ export default function App() {
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>
         : page === 'Calendar' ? <Calendar data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} />
         : <Overview data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} reload={reload} go={go} weather={weather} />}
+      <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} />
     </div>
   )
 }

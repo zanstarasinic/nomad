@@ -193,3 +193,17 @@ def test_spa_without_build_is_json_404(client, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DIST", tmp_path / "none")
     r = client.get("/Overview")
     assert r.status_code == 404 and "npm run build" in r.json()["detail"]
+
+
+def test_responses_are_gzipped(client):
+    r = client.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+    assert r.headers["content-encoding"] == "gzip"
+
+
+def test_hashed_assets_are_cached_forever(tmp_path):
+    (tmp_path / "index-abc123.js").write_text("console.log(1)")
+    app = main.FastAPI()
+    app.mount("/assets", main.ImmutableAssets(directory=tmp_path))
+    with TestClient(app) as c:
+        assert c.get("/assets/index-abc123.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+        assert c.get("/assets/missing.js").status_code == 404

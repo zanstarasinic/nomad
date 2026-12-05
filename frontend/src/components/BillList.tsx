@@ -48,7 +48,7 @@ export default function BillList({ bills, hidden, changed, pool, limit, highligh
           <div className={`group grid grid-cols-[1fr_auto_auto] sm:grid-cols-[84px_1fr_auto_auto] items-center gap-x-3 -mx-2 px-2 py-1.5 rounded-lg text-[15px] transition-colors ${lit ? 'bg-elevated' : ''}`}>
             <span className="hidden sm:block num text-sm text-text-secondary whitespace-nowrap">{shortDate(b.next_expected_date)}</span>
             <span className="min-w-0">
-              <span className="flex items-center gap-2 min-w-0"><span className={`truncate ${gone ? 'line-through text-text-secondary' : ''}`}>{b.merchant_clean}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0"><span className={`truncate min-w-0 max-w-full ${gone ? 'line-through text-text-secondary' : ''}`}>{b.merchant_clean}</span>
                 {hikes?.has(b.merchant_clean) && !gone && <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 bg-[#FF8A1F] text-[#0B0A1F] px text-[8px] leading-none uppercase shadow-[2px_2px_0_0_#050414]" title="Zadnje plačilo je bilo dražje od prejšnjega"><ArrowUp size={10} />Dražje</span>}</span>
               <span className="block text-xs text-text-secondary whitespace-nowrap truncate">
                 <span className="sm:hidden num">{shortDate(b.next_expected_date)} · </span>{gone ? 'skrito, ne šteje več v obveznosti' : <span className="num">{inDays(b.next_expected_date)}</span>}
@@ -59,7 +59,7 @@ export default function BillList({ bills, hidden, changed, pool, limit, highligh
               ? <button className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] border border-control bg-elevated hover:border-[#2CE8F5] disabled:opacity-50" disabled={busy !== null}
                 onClick={() => act(b.merchant_clean, false)}><Undo2 size={14} strokeWidth={1.75} />{busy === b.merchant_clean ? '…' : 'Razveljavi'}</button>
               : <button aria-expanded={open} title={`${b.merchant_clean} ni naročnina? Skrij iz obveznosti`}
-                className={`grid place-items-center w-8 h-8 rounded-full transition-opacity hover:bg-elevated hover:text-text-primary focus-visible:opacity-100 [@media(hover:none)]:opacity-100
+                className={`grid place-items-center w-8 h-8 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:-mr-2 rounded-full transition-opacity hover:bg-elevated hover:text-text-primary focus-visible:opacity-100 [@media(hover:none)]:opacity-100
                   ${open ? 'opacity-100 bg-elevated text-text-primary' : 'opacity-0 group-hover:opacity-100 text-text-secondary'}`}
                 onClick={() => { setAsk(open ? null : b.merchant_clean); setNews('') }}>
                 <EyeOff size={16} strokeWidth={1.5} /><span className="sr-only">Skrij {b.merchant_clean} iz obveznosti</span></button>}
