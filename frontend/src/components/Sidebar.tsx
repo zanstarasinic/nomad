@@ -67,4 +67,4 @@ export function Consent({ accounts }: { accounts: Account[] }) {
 }
 
 export const Version = () => <span className="px text-[8px] text-text-secondary" title={__APP_COMMIT__ ? `Različica ${__APP_VERSION__}, commit ${__APP_COMMIT__}` : `Različica ${__APP_VERSION__}`}>
-  v{__APP_VERSION__}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>
+  v{__APP_VERSION__.replace(/\.0$/, '')}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>
