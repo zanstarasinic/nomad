@@ -49,10 +49,13 @@ export default function Sidebar({ accounts, page, go, unreviewed, review }: { ac
         className={`h-11 border-t border-[#221E5C] flex items-center gap-3 text-sm text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
         <Settings2 size={18} strokeWidth={1.5} />{open && 'Nastavitve'}
       </button>
-      <button onClick={() => setOpen(!open)} aria-label="Skrij ali pokaži meni"
-        className={`h-11 border-t border-[#221E5C] flex items-center text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
-        <PanelLeft size={18} strokeWidth={1.5} />
-      </button>
+      <div className={`h-11 border-t border-[#221E5C] flex items-center ${open ? 'pl-5 pr-3 justify-between' : 'justify-center'}`}>
+        <button onClick={() => setOpen(!open)} aria-label="Skrij ali pokaži meni" className="p-1 -ml-1 text-text-secondary hover:text-text-primary">
+          <PanelLeft size={18} strokeWidth={1.5} />
+        </button>
+        {open && <span className="px text-[8px] text-text-secondary" title={__APP_COMMIT__ ? `Različica ${__APP_VERSION__}, commit ${__APP_COMMIT__}` : `Različica ${__APP_VERSION__}`}>
+          v{__APP_VERSION__}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>}
+      </div>
     </aside>
   )
 }

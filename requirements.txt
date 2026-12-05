@@ -5,6 +5,10 @@ python-multipart
 PyJWT
 cryptography
 requests
+numpy
 python-dotenv
 pytest
 httpx
+apscheduler>=3.10,<4
+tzdata
+Pillow

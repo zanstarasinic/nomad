@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Coins, Heart, RefreshCw } from '../lib/icons
 import { useMemo, useState } from 'react'
 import BillList from '../components/BillList'
 import DailyBars from '../components/DailyBars'
+import ForecastCone from '../components/ForecastCone'
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
 import { eur, getSubs, getTransactions, syncNow, type Overview as Data, type Tx } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -25,7 +26,7 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
   const subs = useData(getSubs, 'subs')
   const recent = useData(() => getTransactions({}), 'all-tx')
   const txs = useData(() => getTransactions({ month: shown }).then(list => ({ month: shown, list })), shown)
-  const { safe_to_spend: safe, burn_rate: burn } = data
+  const { safe_to_spend: safe, burn_rate: burn, monte_carlo: mc } = data
   const ready = txs.data?.month === shown
 
   const { spent, categories } = useMemo(() => {
@@ -102,6 +103,9 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
         </section></WidgetErrorBoundary>
         <WidgetErrorBoundary>{recent.data ? <DailyBars list={recent.data} /> : <section className="card h-[260px]" />}</WidgetErrorBoundary>
       </div>
+
+      {current && mc && mc.forecast_series.length > 0 && <WidgetErrorBoundary><ForecastCone f={mc} monthLabel={new Date(`${shown}-01T12:00`).toLocaleDateString('sl-SI', { month: 'short' }).replace('.', '') + '.'}
+            actual={burn.series.filter(p => p.actual_cumulative !== null).map(p => ({ day: p.day, value: p.actual_cumulative! }))} /></WidgetErrorBoundary>}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         {current && <WidgetErrorBoundary><section className="card" aria-labelledby="bills-title">

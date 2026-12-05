@@ -1,7 +1,10 @@
 .env
+data/
 *.pem
 *.db
 *.db-*
+*.db-wal
+*.db-shm
 *.csv
 .venv/
 __pycache__/
@@ -13,3 +16,4 @@ dist/
 .impeccable/review/
 .impeccable/questions/
 .impeccable/*.json
+frontend/dist/

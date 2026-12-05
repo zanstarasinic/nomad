@@ -3,16 +3,18 @@ import PxSelect from '../components/PxSelect'
 import { useEffect, useState } from 'react'
 import MerchantTriage from '../components/MerchantTriage'
 import { State, Title } from '../components/ui'
-import { addRule, CATEGORIES, deleteRule, eur, getRules, getSettings, importCsv, putSettings, syncNow, type Account, type Settings } from '../lib/api'
+import { addRule, CATEGORIES, deleteRule, eur, getHealth, getRules, getSettings, importCsv, makeBackup, putSettings, syncNow, type Account, type Settings } from '../lib/api'
 import { useData } from '../lib/useData'
 
-const FIELDS: [keyof Settings, string][] = [['monthly_variable_target', 'Mesečna meja porabe'], ['monthly_savings_target', 'Mesečni cilj varčevanja'], ['new_merchant_anomaly_threshold', 'Opozorilo za nov trgovec']]
+const FIELDS: [keyof Settings, string][] = [['monthly_variable_target', 'Mesečna meja porabe'], ['monthly_savings_target', 'Mesečni cilj varčevanja'], ['new_merchant_anomaly_threshold', 'Opozorilo za nov trgovec'], ['category_drift_min_eur', 'Prag za lezenje stroškov (na mesec)']]
 const bank = (id: string) => id.startsWith('nlb') ? 'NLB' : 'Revolut'
+const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–'
 const empty = { pattern: '', merchant_clean: '', category: CATEGORIES[0], is_fixed_default: false }
 
 export default function SyncRules({ accounts, changed }: { accounts: Account[]; changed: () => void }) {
   const rules = useData(getRules, '')
   const settings = useData(getSettings, '')
+  const health = useData(getHealth, 'health')
   const [form, setForm] = useState<Record<string, string>>({})
   const [rule, setRule] = useState(empty)
   const [source, setSource] = useState('revolut')
@@ -28,7 +30,13 @@ export default function SyncRules({ accounts, changed }: { accounts: Account[]; 
   }
   const sync = () => run('sync', async () => {
     const r = Object.entries(await syncNow()).filter(([k]) => k !== 'pipeline')
+    void health.reload()
     return { bad: r.some(([, v]) => v.status === 'error'), text: r.map(([id, v]) => `${bank(id)}: ${v.status === 'error' ? v.error : v.status === 'ok' ? 'sinhronizirano' : 'ni povezano'}`).join(' · ') }
+  })
+  const backup = () => run('backup', async () => {
+    const r = await makeBackup()
+    await health.reload()
+    return { text: `Varnostna kopija shranjena (${r.name})` + (r.pruned.length ? `, starih odstranjenih: ${r.pruned.length}` : '') }
   })
   const upload = (file?: File) => file && run('csv', async () => {
     const r = await importCsv(file, source)
@@ -48,6 +56,15 @@ export default function SyncRules({ accounts, changed }: { accounts: Account[]; 
       <section className="card space-y-4"><h2 className="label">Banke</h2>
         {accounts.map(a => <div key={a.id} className="flex justify-between text-sm" title={a.consent_valid_until ? `Dostop do banke do ${new Date(a.consent_valid_until).toLocaleDateString('sl-SI')}` : 'Ni povezano'}><span>{bank(a.id)}</span><span className="num">{eur(a.current_balance)}</span></div>)}
         <button className="btn w-full justify-center" disabled={!!busy} onClick={sync}><RefreshCw size={16} strokeWidth={1.5} className={busy === 'sync' ? 'animate-spin' : ''} />{busy === 'sync' ? 'Sinhroniziram …' : 'Sinhroniziraj'}</button>
+        {health.data && <div className="text-[13px] text-text-secondary space-y-1">
+          <p>Zadnja sinhronizacija: <span className="num text-text-primary">{when(health.data.last_sync_at)}</span></p>
+          <p>{health.data.next_scheduled_sync ? <>Samodejno vsak dan, naslednja: <span className="num text-text-primary">{when(health.data.next_scheduled_sync)}</span></> : 'Samodejna sinhronizacija je izklopljena.'}</p>
+        </div>}
+        <div className="border-t-2 border-[#221E5C] pt-4 space-y-3">
+          <h3 className="label">Varnostna kopija</h3>
+          {health.data && <p className="text-[13px] text-text-secondary">Zadnja: <span className="num text-text-primary">{when(health.data.last_backup_at)}</span> · shranjenih <span className="num text-text-primary">{health.data.backup_count}</span></p>}
+          <button className="btn w-full justify-center" disabled={!!busy} onClick={backup}>{busy === 'backup' ? 'Shranjujem …' : 'Naredi kopijo zdaj'}</button>
+        </div>
       </section>
       <section className="card space-y-4"><h2 className="label">Uvoz CSV</h2>
         <PxSelect aria-label="Banka za CSV" className="w-full" value={source} onChange={setSource} options={[{ value: 'revolut', label: 'Revolut' }, { value: 'nlb', label: 'NLB' }]} />

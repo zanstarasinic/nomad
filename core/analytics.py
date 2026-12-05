@@ -227,8 +227,9 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
     variable = _variable(conn, end=today)
     found = []
 
-    def add(kind, key, tx, category, amount, reason, high, band=None):
+    def add(kind, key, tx, category, amount, reason, high, band=None, ids=None):
         found.append({"id": f"{kind}:{key}", "timestamp": tx["timestamp"], "tx_code": tx["tx_code"],
+                      "transaction_id": None if ids else tx["id"], "transaction_ids": ids or [tx["id"]],
                       "merchant_clean": tx["merchant_clean"], "category": category,
                       "amount": round(amount, 2), "anomaly_type": kind, "reason": reason,
                       "severity": "high" if high else "medium",
@@ -266,6 +267,8 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
                 old = groups[category][week].get(tx["id"], (tx, 0.0))[1]
                 groups[category][week][tx["id"]] = (tx, old + spend)
         for category, by_week in groups.items():
+            if category == "Bančni stroški":   # fees follow the bank's schedule, not a spending habit
+                continue
             usual = median([len(by_week.get(w, {})) for w in weeks])
             for week, items in by_week.items():
                 count = len(items)
@@ -275,7 +278,7 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
                     add("frequency_spike", f"{category}:{year}-W{number:02d}", last_tx, category,
                         -sum(s for _, s in items.values()),
                         f"{count} nakupov v kategoriji {category} ta teden (običajno {usual:.0f}/teden)",
-                        count > 2 * usual + 2)
+                        count > 2 * usual + 2, ids=list(items.keys()))
 
     threshold = get_setting(conn, "new_merchant_anomaly_threshold")
     seen = set()

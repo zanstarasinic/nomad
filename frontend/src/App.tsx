@@ -35,7 +35,7 @@ export default function App() {
       <Sidebar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} review={() => { go('Transactions'); setReview(true) }} />
       {page === 'Transactions' ? <Transactions key={JSON.stringify(filter) + review} reviewFirst={review} initial={filter} changed={reload} />
         : page === 'Patterns' ? <Patterns /> : page === 'Subscriptions' ? <Subscriptions />
-        : page === 'Anomalies' ? <Anomalies /> : page === 'Simulator' ? <Simulator />
+        : page === 'Anomalies' ? <Anomalies go={go} /> : page === 'Simulator' ? <Simulator />
         : page === 'Sync & Rules' ? <SyncRules accounts={data?.accounts ?? []} changed={reload} />
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>
         : page === 'Calendar' ? <Calendar data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} />

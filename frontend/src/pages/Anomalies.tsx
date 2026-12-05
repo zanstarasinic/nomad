@@ -1,30 +1,120 @@
 import { useState } from 'react'
+import DriftList from '../components/DriftList'
+import InsightChart from '../components/InsightChart'
+import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
+import TransactionDrawer from '../components/TransactionDrawer'
 import { Days, State, Title } from '../components/ui'
-import { eur, getAnomalies } from '../lib/api'
+import { ackAnomaly, eur, getAnomalies, getMining, getTransactions, linkFlik, unlink, type Anomaly, type InsightAction, type Tx } from '../lib/api'
+import { AlertTriangle, Check, ChevronRight, Undo2 } from '../lib/icons'
 import { useData } from '../lib/useData'
 
 const NAMES: Record<string, string> = { merchant_outlier: 'Nenavaden znesek', frequency_spike: 'Veliko nakupov', new_merchant_high: 'Nov trgovec' }
+const date = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00').toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })
 
-export default function Anomalies() {
+export default function Anomalies({ go }: { go: (page: 'Transactions', filter: { category?: string; month?: string }) => void }) {
   const [days, setDays] = useState(60)
   const { data, error, reload } = useData(() => getAnomalies(days), String(days))
+  const mining = useData(getMining, 'mining')
+  const [open, setOpen] = useState<string | null>(null)
+  const [drawer, setDrawer] = useState<{ tx: Tx; start: 0 | 1 | 2 } | null>(null)
+  const [news, setNews] = useState<{ text: string; undo?: () => Promise<void> } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [showDone, setShowDone] = useState(false)
+  const todo = (data ?? []).filter(a => !a.acknowledged), done = (data ?? []).filter(a => a.acknowledged)
+
+  async function act(work: () => Promise<{ text: string; undo?: () => Promise<void> } | void>) {
+    setBusy(true)
+    try { const r = await work(); if (r) setNews(r); await reload() } catch (e) { setNews({ text: (e as Error).message }) } finally { setBusy(false) }
+  }
+  const ack = (a: Anomaly, ok: boolean) => act(async () => {
+    await ackAnomaly(a.id, ok)
+    return ok ? { text: `»${a.explain?.headline ?? a.merchant_clean}« je označeno kot v redu.`, undo: async () => { await ackAnomaly(a.id, false) } } : { text: 'Spet je med odstopanji za pregled.' }
+  })
+  async function openTx(a: Anomaly | null, id: number, start: 0 | 1 | 2) {
+    const code = a && a.transaction_id === id ? a.tx_code : undefined
+    const list = await getTransactions(code ? { search: code } : {})
+    const tx = list.find(t => t.id === id)
+    if (tx) setDrawer({ tx, start })
+  }
+  function run(a: Anomaly, action: InsightAction) {
+    if (action.type === 'week') return go('Transactions', { category: action.category, month: action.month })
+    if (action.type === 'link_flik') return act(async () => {
+      const tx = await linkFlik(action.transaction_id, action.other_id, action.amount)
+      const link = tx.links.find(l => l.other_id === action.other_id)
+      return { text: `Povezano: ${eur(action.amount)} se odšteje od nakupa, zdaj šteje ${eur(-tx.effective_amount)}.`, undo: link ? async () => { await unlink(link.id) } : undefined }
+    })
+    return openTx(a, action.transaction_id, action.type === 'split' ? 1 : 0)
+  }
+
   return <main className="page">
     <Title name="Odstopanja"><Days value={days} set={setDays} options={[30, 60, 90, 180]} /></Title>
-    {error || !data ? <State error={error} retry={reload} /> : <section className="card !p-0 overflow-hidden max-w-[760px]">
-      <ul>
-        {data.map(a => <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-6 py-4 border-b border-[#221E5C] last:border-0">
-          <div className="min-w-0">
-            <p className="text-[15px] flex flex-wrap items-center gap-2"><span className="font-medium truncate">{a.anomaly_type === 'frequency_spike' ? a.category : a.merchant_clean}</span>
-              <span className="text-[12px] rounded-full px-2 py-0.5 text-[#FFD23F] bg-[#FF8A1F]/12">{NAMES[a.anomaly_type]}</span></p>
-            <p className="text-[13px] text-text-secondary mt-1">{a.reason}</p>
-          </div>
-          <div className="text-right">
-            <p className="num text-[15px]">{eur(a.amount)}</p>
-            <p className="text-[13px] text-text-secondary mt-1">{new Date(a.timestamp.slice(0, 10) + 'T12:00').toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}</p>
-          </div>
-        </li>)}
-        {!data.length && <li className="px-6 py-12 text-center text-text-secondary">V tem obdobju nič nenavadnega.</li>}
+    {error || !data ? <State error={error} retry={reload} /> : <div className="max-w-[860px] space-y-6">
+      <p className="text-[17px] text-text-secondary -mt-2">
+        {todo.length ? <><span className="num text-[#FFD23F]">{todo.length}</span> {todo.length === 1 ? 'stvar' : todo.length === 2 ? 'stvari' : 'stvari'} za pregled. Klikni vrstico in izveš, zakaj je nenavadna, kaj pomeni zate in kaj lahko narediš.</> : 'Nič nenavadnega za pregled. Vse je v redu.'}
+      </p>
+      {news && <div role="status" className="card !py-4 flex flex-wrap items-center gap-3">
+        <Check size={18} className="text-[#3DFF7A]" /><span className="mr-auto">{news.text}</span>
+        {news.undo && <button className="btn" disabled={busy} onClick={() => { const u = news.undo!; setNews(null); void act(async () => { await u(); return { text: 'Razveljavljeno.' } }) }}><Undo2 size={14} />Razveljavi</button>}
+      </div>}
+
+      <ul className="space-y-6">
+        {todo.map(a => { const e = a.explain, on = open === a.id
+          return <li key={a.id} className="card !p-0">
+            <button className="w-full flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-6 text-left hover:bg-[#1A1748]" aria-expanded={on} onClick={() => setOpen(on ? null : a.id)}>
+              <AlertTriangle size={22} className={`mt-0.5 sm:mt-0 ${a.severity === 'high' ? 'text-[#FF3DA8]' : 'text-[#FF8A1F]'}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] sm:text-[17px] font-semibold line-clamp-2 sm:truncate">{e?.headline ?? a.merchant_clean}</span>
+                <span className="block text-[14px] text-text-secondary mt-0.5">{NAMES[a.anomaly_type]} · {date(a.timestamp)}<span className="num sm:hidden text-[#FF8A1F] whitespace-nowrap"> · {eur(a.amount)}</span></span>
+              </span>
+              <span className="num hidden sm:inline text-[17px] text-[#FF8A1F] whitespace-nowrap">{eur(a.amount)}</span>
+              <ChevronRight size={20} className={`text-[#2CE8F5] transition-transform ${on ? 'rotate-90' : ''}`} />
+            </button>
+            {on && e && <div className="px-5 sm:px-6 pb-6 space-y-6 border-t-2 border-[#221E5C] pt-5">
+              <section>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Zakaj je nenavadno</h3>
+                <div className="space-y-1.5 text-[16px]">{e.why.map((w, i) => <p key={i} className={i ? 'text-text-secondary' : ''}>{w}</p>)}</div>
+                {e.chart && <div className="mt-4"><InsightChart chart={e.chart} /></div>}
+                {e.items.length > 0 && <ul className="mt-4 divide-y divide-[#221E5C] text-[15px]">
+                  {e.items.map(it => <li key={it.id} className="grid grid-cols-[64px_1fr_auto] gap-3 py-2"><span className="num text-text-secondary">{date(it.date)}</span><span className="truncate">{it.merchant}</span><span className="num">{eur(it.amount)}</span></li>)}
+                </ul>}
+              </section>
+              {e.impact.length > 0 && <section>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Kaj to pomeni zate</h3>
+                <ul className="space-y-1.5 text-[16px]">{e.impact.map((t, i) => <li key={i} className="flex gap-2.5"><span className="text-[#FFD23F]">▸</span><span>{t}</span></li>)}</ul>
+              </section>}
+              {e.reasons.length > 0 && <section>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Mogoče</h3>
+                <ul className="space-y-3">{e.reasons.map((r, i) => <li key={i} className="bg-[#0B0A1F] p-4 flex flex-wrap items-center gap-3 shadow-[inset_0_0_0_2px_#221E5C]">
+                  <span className="text-[15px] mr-auto min-w-[220px] flex-1">{r.text}</span>
+                  {r.action && <button className="btn" disabled={busy} onClick={() => run(a, r.action!)}>{r.action.label}</button>}
+                </li>)}</ul>
+              </section>}
+              <div className="flex flex-wrap gap-3 pt-1">
+                {a.transaction_id != null && <button className="btn" onClick={() => openTx(a, a.transaction_id!, 0)}>Odpri transakcijo</button>}
+                <button className="btn go" disabled={busy} onClick={() => ack(a, true)} title="Umakne ga s seznama za pregled; kadarkoli ga vrneš">
+                  <Check size={14} />To je v redu</button>
+              </div>
+            </div>}
+          </li> })}
       </ul>
-    </section>}
+
+      {mining.data && <WidgetErrorBoundary><DriftList items={mining.data.category_drift} min={mining.data.category_drift_min_eur}
+        since={mining.data.common_start_date} open={category => go('Transactions', { category })} /></WidgetErrorBoundary>}
+
+      {done.length > 0 && <section className="card">
+        <button className="w-full flex items-center justify-between text-left" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+          <h2>Pregledano ({done.length})</h2><ChevronRight size={18} className={`text-[#2CE8F5] transition-transform ${showDone ? 'rotate-90' : ''}`} />
+        </button>
+        {showDone && <>
+          <p className="text-[14px] text-text-secondary mt-3">Označena so kot v redu. »Vrni« jih spet doda med odstopanja za pregled.</p>
+          <ul className="mt-3 divide-y divide-[#221E5C]">{done.map(a => <li key={a.id} className="flex items-center gap-3 py-2.5 text-[15px]">
+            <span className="min-w-0 mr-auto truncate">{a.explain?.headline ?? a.merchant_clean} <span className="text-text-secondary">· {date(a.timestamp)}</span></span>
+            <span className="num text-text-secondary">{eur(a.amount)}</span>
+            <button className="btn" disabled={busy} onClick={() => ack(a, false)}>Vrni</button>
+          </li>)}</ul>
+        </>}
+      </section>}
+    </div>}
+    {drawer && <TransactionDrawer key={drawer.tx.id} tx={drawer.tx} start={drawer.start} close={() => setDrawer(null)} changed={async () => { await reload() }} />}
   </main>
 }

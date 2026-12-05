@@ -1,26 +1,34 @@
-"""NOMAD REST API.  uvicorn api.main:app --reload"""
+"""NOMAD REST API, and the built frontend when frontend/dist exists.  python -m api"""
 import re
 import sqlite3
-import threading
-from datetime import date
+from contextlib import asynccontextmanager
+from datetime import date, datetime
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from core import adjustments, analytics, cleaner, database
+from core import adjustments, analytics, cleaner, config, database, datamining, insights, scheduler
 from ingestion import csv_importer, enable_banking
 
-ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173",
-           "http://localhost:8000", "http://127.0.0.1:8000"}
+ORIGINS = config.origins()
 MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"
 MAX_UPLOAD = 20 * 1024 * 1024
-write_lock = threading.Lock()
+write_lock = database.write_lock
 
-app = FastAPI(title="NOMAD")
+
+@asynccontextmanager
+async def lifespan(_app):
+    scheduler.start()          # does nothing when AUTO_SYNC_ENABLED is false
+    yield
+    scheduler.stop()
+
+
+app = FastAPI(title="NOMAD", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -32,9 +40,9 @@ async def block_foreign_writes(request: Request, call_next):
     return await call_next(request)
 
 
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
-                   allow_methods=["*"], allow_headers=["*"])
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+app.add_middleware(CORSMiddleware, allow_origins=sorted(ORIGINS), allow_methods=["*"], allow_headers=["*"])
+# Rejects requests addressed to any other host name (DNS rebinding); a server adds its Tailscale IP via BIND_HOST/ALLOWED_HOSTS.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*config.hosts(), "testserver"])
 
 
 @app.exception_handler(ValueError)
@@ -100,6 +108,7 @@ def overview(month: str | None = Query(None, pattern=MONTH), conn=DB):
         "safe_to_spend": analytics.get_safe_to_spend(conn),
         "fixed_vs_variable": analytics.get_fixed_vs_variable(conn, month),
         "burn_rate": analytics.get_burn_rate_and_rhythm(conn, month),
+        "monte_carlo": datamining.run_monte_carlo_burn_rate(conn, month),
         "anomalies": analytics.detect_anomalies(conn)[:5],
         "recent": [dict(r) for r in recent],
         "unreviewed_count": conn.execute(f"SELECT COUNT(*) FROM transactions t WHERE {UNREVIEWED}").fetchone()[0],
@@ -207,6 +216,11 @@ def patterns(days: int = Query(90, ge=1, le=3650), conn=DB):
             "category_comparison": analytics.get_category_comparison(conn)}
 
 
+@app.get("/api/datamining/insights")
+def datamining_insights(conn=DB):
+    return datamining.insights(conn)
+
+
 @app.get("/api/patterns/sankey")
 def sankey(month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), conn=DB):
     return analytics.get_cash_flow(conn, month or date.today().strftime("%Y-%m"))
@@ -293,7 +307,22 @@ def bulk_assign(body: BulkAssign, conn=DB):
 
 @app.get("/api/anomalies")
 def anomalies(days: int = Query(60, ge=1, le=3650), conn=DB):
-    return analytics.detect_anomalies(conn, days)
+    """Each anomaly with a plain-language explanation and whether the owner marked it as fine."""
+    ok = insights.acknowledged(conn)
+    return [{**a, "acknowledged": a["id"] in ok, "explain": insights.explain(conn, a)} for a in analytics.detect_anomalies(conn, days)]
+
+
+class Ack(BaseModel):
+    id: str = Field(min_length=3, max_length=200)
+    ok: bool = True
+
+
+@app.post("/api/anomalies/ack")
+def ack_anomaly(body: Ack, conn=DB):
+    """'To je v redu': mark an anomaly as expected, or undo that (ok=false). Stored apart from transactions."""
+    with write_lock:
+        insights.set_acknowledged(conn, body.id, body.ok)
+    return {"acknowledged": sorted(insights.acknowledged(conn))}
 
 
 @app.get("/api/anomalies/bands")
@@ -357,6 +386,7 @@ class Settings(BaseModel):
     monthly_variable_target: float | None = Field(None, ge=0, allow_inf_nan=False)
     monthly_savings_target: float | None = Field(None, ge=0, allow_inf_nan=False)
     new_merchant_anomaly_threshold: float | None = Field(None, ge=0, allow_inf_nan=False)
+    category_drift_min_eur: float | None = Field(None, ge=0, allow_inf_nan=False)
 
 
 @app.get("/api/settings")
@@ -377,7 +407,9 @@ def sync(conn=DB):
     if not write_lock.acquire(blocking=False):
         raise HTTPException(409, "another update is running")
     try:
-        return enable_banking.sync_all(conn)
+        result = enable_banking.sync_all(conn)
+        scheduler.mark_synced(conn)
+        return result
     finally:
         write_lock.release()
 
@@ -389,3 +421,41 @@ def import_csv(file: UploadFile = File(...), source: Literal["nlb", "revolut"] =
         raise HTTPException(413, "file is larger than 20 MB")
     with write_lock:
         return csv_importer.import_csv(data, source, conn)
+
+
+@app.get("/api/health")
+def health(conn=DB):
+    backups = scheduler.list_backups()
+    return {"status": "ok", "mode": "production" if (config.DIST / "index.html").exists() else "dev",
+            "last_sync_at": scheduler.get_text(conn, "last_sync_at"), "next_scheduled_sync": scheduler.next_run(),
+            "auto_sync": config.AUTO_SYNC_ENABLED, "backup_count": len(backups),
+            "last_backup_at": backups[0]["created_at"] if backups else None, "notifications": bool(config.NTFY_URL)}
+
+
+@app.post("/api/backup")
+def backup(conn=DB):
+    path = scheduler.create_backup(conn, f"finance_{datetime.now():%Y-%m-%d_%H%M%S}.db")
+    return {"name": path.name, "pruned": scheduler.prune_backups(), "backups": scheduler.list_backups()}
+
+
+@app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+def api_not_found(rest: str):
+    raise HTTPException(404, "not found")
+
+
+# --- built frontend (production mode): one process serves the API and the app ------------
+
+if (config.DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=config.DIST / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def spa(full_path: str):
+    index = config.DIST / "index.html"
+    if not index.exists():
+        raise HTTPException(404, "frontend is not built: cd frontend && npm run build")
+    file = (config.DIST / full_path).resolve()
+    if full_path and file.is_file() and file.is_relative_to(config.DIST.resolve()):
+        return FileResponse(file)
+    # every other path is a page of the app; no-cache so a home-screen app picks up new versions
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
