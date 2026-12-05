@@ -16,13 +16,16 @@
 /* Player status colours the HP bar: green when on plan, yellow when running ahead, magenta past the limit. */
 [data-weather="clear"] { --hp: #3DFF7A } [data-weather="mixed"] { --hp: #FFD23F } [data-weather="storm"] { --hp: #FF3DA8 }
 
-html { color-scheme: dark; accent-color: #2CE8F5; scrollbar-color: #4B45A8 #0B0A1F }
+html { color-scheme: dark; accent-color: #2CE8F5; scrollbar-color: #4B45A8 #0B0A1F; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #0B0A1F }
 ::-webkit-scrollbar { width: 12px; height: 12px; background: #0B0A1F }
 ::-webkit-scrollbar-thumb { background: #4B45A8; border: 3px solid #0B0A1F }
 ::selection { background: #FFD23F; color: #0B0A1F }
 body { @apply bg-canvas text-text-primary antialiased; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 16px; letter-spacing: -0.005em;
-  /* home-screen app on iPhone: keep content clear of the notch and home bar (0 everywhere else) */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+  /* home-screen app on iPhone: clear of the notch and rounded corners (0 everywhere else); the home bar is handled by .page and the tab bar */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+/* Touch: no 300ms double-tap delay, no grey flash; buttons press visibly instead (.btn:active). */
+button, a, label, [role="tab"], input[type="range"] { touch-action: manipulation }
 svg { image-rendering: pixelated }
 /* No rounded corners on the pixel grid. */
 *, ::before, ::after { border-radius: 0 !important }
@@ -69,15 +72,19 @@ h1 { line-height: 1.5 }
   .num { font-variant-numeric: tabular-nums; font-weight: 600 }
   .px.num { font-weight: 400 }
   /* Pixel panel: 4px stepped border with notched corners, hard 8px drop shadow. */
-  .card { @apply bg-surface p-6; margin: 4px; box-shadow: 0 -4px 0 0 var(--border-subtle), 0 4px 0 0 var(--border-subtle), -4px 0 0 0 var(--border-subtle), 4px 0 0 0 var(--border-subtle), 8px 10px 0 0 var(--px-shadow) }
+  .card { @apply bg-surface p-4 sm:p-6; margin: 4px; box-shadow: 0 -4px 0 0 var(--border-subtle), 0 4px 0 0 var(--border-subtle), -4px 0 0 0 var(--border-subtle), 4px 0 0 0 var(--border-subtle), 8px 10px 0 0 var(--px-shadow) }
   .card h2, .frost h2 { font-family: 'Press Start 2P', monospace; font-size: 12px !important; line-height: 1.6; letter-spacing: 0; text-transform: uppercase; font-weight: 400 !important; color: var(--cyan) }
-  .frost { @apply bg-surface p-6; margin: 4px; box-shadow: 0 -4px 0 0 var(--border-control), 0 4px 0 0 var(--border-control), -4px 0 0 0 var(--border-control), 4px 0 0 0 var(--border-control), 8px 10px 0 0 var(--px-shadow) }
+  .frost { @apply bg-surface p-4 sm:p-6; margin: 4px; box-shadow: 0 -4px 0 0 var(--border-control), 0 4px 0 0 var(--border-control), -4px 0 0 0 var(--border-control), 4px 0 0 0 var(--border-control), 8px 10px 0 0 var(--px-shadow) }
   .on-sky { color: var(--text-primary) }
   .on-sky .soft, .soft { color: var(--text-secondary) }
   .label { @apply text-sm text-text-secondary }
   .field { @apply h-10 px-3 bg-canvas text-text-primary min-w-0; font-size: 15px; border: 2px solid var(--border-control); border-radius: 0 }
   .field:focus { border-color: var(--cyan) }
-  .page { @apply relative z-[1] flex-1 min-w-0 px-5 py-8 md:px-10 md:py-10 max-w-[1200px] mx-auto space-y-6 }
+  /* Phone: tight side margins, room at the bottom for the tab bar and the home indicator. */
+  .page { @apply relative z-[1] flex-1 min-w-0 px-4 pt-5 md:px-10 md:pt-10 max-w-[1200px] mx-auto space-y-5 md:space-y-6;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+  .pb-tab { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+  @media (min-width: 768px) { .page, .pb-tab { padding-bottom: calc(40px + env(safe-area-inset-bottom)) } }
   .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-text-primary bg-elevated disabled:opacity-40; font-family: 'Press Start 2P', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0; border-radius: 0 !important;
     box-shadow: 0 -3px 0 0 var(--border-control), 0 3px 0 0 var(--border-control), -3px 0 0 0 var(--border-control), 3px 0 0 0 var(--border-control), 5px 6px 0 0 var(--px-shadow); margin: 3px; transition: transform 60ms steps(1) }
   .btn:hover:not(:disabled) { @apply bg-[#2E2878] }
@@ -86,3 +93,25 @@ h1 { line-height: 1.5 }
   .go:hover:not(:disabled) { @apply !bg-[#7FF2FA] }
   .pill { @apply !px-4 }
 }
+
+/* Fingers, not cursors: 44px targets, 16px inputs (smaller makes iOS zoom the page on focus). */
+@media (pointer: coarse) {
+  .btn { min-height: 44px }
+  .field, input:not([type="checkbox"]):not([type="range"]), textarea { font-size: 16px; min-height: 44px }
+  input[type="checkbox"] { width: 22px; height: 22px }
+  input[type="checkbox"]:checked::after { width: 8px; height: 8px }
+}
+
+/* Pixel slider: square thumb big enough for a thumb, stepped track. */
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; cursor: pointer }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; background: var(--bg-elevated); box-shadow: 0 0 0 2px var(--border-control) }
+input[type="range"]::-moz-range-track { height: 8px; background: var(--bg-elevated); box-shadow: 0 0 0 2px var(--border-control) }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; background: var(--cyan); box-shadow: 3px 3px 0 0 var(--px-shadow); border: 0 }
+input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; background: var(--cyan); box-shadow: 3px 3px 0 0 var(--px-shadow); border: 0 }
+
+/* Bottom sheet (phone): slides up in pixel steps. */
+.sheet { animation: sheet-up .22s steps(6) both }
+@keyframes sheet-up { from { transform: translateY(100%) } }
+.fade-in { animation: fade-in .18s steps(4) both }
+@keyframes fade-in { from { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .sheet, .fade-in { animation: none } }

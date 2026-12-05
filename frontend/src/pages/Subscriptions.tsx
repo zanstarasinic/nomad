@@ -18,9 +18,9 @@ export default function Subscriptions() {
       </section>
       <section className="card !p-0 overflow-hidden">
         <ul>
-          {data.subscriptions.map(s => <li key={s.merchant_clean} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-6 py-4 border-b border-[#221E5C] last:border-0">
+          {data.subscriptions.map(s => <li key={s.merchant_clean} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 sm:px-6 py-4 border-b border-[#221E5C] last:border-0">
             <div className="min-w-0">
-              <p className="text-[15px] flex items-center gap-2"><span className="font-medium truncate">{s.merchant_clean}</span>
+              <p className="text-[15px] flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium truncate min-w-0 max-w-full">{s.merchant_clean}</span>
                 {s.price_hike && <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 bg-[#FF8A1F] text-[#0B0A1F] text-[12px] font-semibold leading-none shadow-[2px_2px_0_0_#050414]" title={`Prej ${eur(s.previous_amount)}`}><ArrowUp size={12} />dražje za {eur(s.hike_delta_eur)}</span>}</p>
               <p className="text-[13px] text-text-secondary mt-1">{CYCLE[s.cycle] ?? s.cycle} · naslednje <span className="num">{shortDate(s.next_expected_date)}</span></p>
             </div>
@@ -32,9 +32,9 @@ export default function Subscriptions() {
       {data.hidden.length > 0 && <section className="card">
         <h2 className="text-[17px] font-semibold">Skrite naročnine</h2>
         <p className="text-[13px] text-text-secondary mt-1">Označene so kot »ni naročnina«, zato ne štejejo med obveznosti.</p>
-        <ul className="mt-3">{data.hidden.map(s => <li key={s.merchant_clean} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 py-2 text-[15px]">
+        <ul className="mt-3">{data.hidden.map(s => <li key={s.merchant_clean} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1 py-2 text-[15px]">
           <span className="truncate">{s.merchant_clean}</span><span className="num text-text-secondary">{eur(s.latest_amount)}</span>
-          <button className="btn !h-8 !text-[13px]" disabled={busy !== null}
+          <button className="btn !h-8 !text-[13px] col-span-2 sm:col-span-1 justify-self-start" disabled={busy !== null}
             onClick={async () => { setBusy(s.merchant_clean); try { await restoreSub(s.merchant_clean); await reload() } finally { setBusy(null) } }}>{busy === s.merchant_clean ? '…' : 'Vrni med obveznosti'}</button>
         </li>)}</ul>
       </section>}

@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 import {
-  ArrowDown as PxArrowDown, ArrowUp as PxArrowUp, ArrowsHorizontal as PxArrowsHorizontal, Calendar as PxCalendar, Chart as PxChart, Check as PxCheck, ChevronLeft as PxChevronLeft, ChevronRight as PxChevronRight, Close as PxClose, CloudSun as PxCloudSun, Coins as PxCoins, EyeOff as PxEyeOff, Heart as PxHeart, Layout as PxLayout, Link as PxLink, Menu as PxMenu, Plus as PxPlus, Reload as PxReload, Repeat as PxRepeat, SettingsCog as PxSettingsCog, Sliders as PxSliders, SortVertical as PxSortVertical, Sun as PxSun, Trash as PxTrash, TrendingUp as PxTrendingUp, Trophy as PxTrophy, Undo as PxUndo, Upload as PxUpload, Wallet as PxWallet, WarningDiamond as PxWarningDiamond, Zap as PxZap,
+  ArrowDown as PxArrowDown, ArrowUp as PxArrowUp, ArrowsHorizontal as PxArrowsHorizontal, Calendar as PxCalendar, Chart as PxChart, Check as PxCheck, ChevronLeft as PxChevronLeft, ChevronRight as PxChevronRight, Close as PxClose, CloudSun as PxCloudSun, Coins as PxCoins, EyeOff as PxEyeOff, Heart as PxHeart, Layout as PxLayout, Link as PxLink, Menu as PxMenu, MoreHorizontal as PxMoreHorizontal, Plus as PxPlus, Reload as PxReload, Repeat as PxRepeat, SettingsCog as PxSettingsCog, Sliders as PxSliders, SortVertical as PxSortVertical, Sun as PxSun, Trash as PxTrash, TrendingUp as PxTrendingUp, Trophy as PxTrophy, Undo as PxUndo, Upload as PxUpload, Wallet as PxWallet, WarningDiamond as PxWarningDiamond, Zap as PxZap,
 } from 'pixelarticons/react'
 
 /** Pixel icons (pixelarticons, MIT) behind the names the app already uses. Drawn crisp at whole-pixel sizes. */
@@ -18,4 +18,5 @@ export const Repeat = icon(PxRepeat as unknown as C), Settings2 = icon(PxSetting
 export const Trash2 = icon(PxTrash as unknown as C), Undo2 = icon(PxUndo as unknown as C), Upload = icon(PxUpload as unknown as C), Close = icon(PxClose as unknown as C)
 export const TrendingUp = icon(PxTrendingUp as unknown as C), Link = icon(PxLink as unknown as C)
 export const Coins = icon(PxCoins as unknown as C), Heart = icon(PxHeart as unknown as C), Trophy = icon(PxTrophy as unknown as C), Wallet = icon(PxWallet as unknown as C)
+export const More = icon(PxMoreHorizontal as unknown as C)
 export { Close as X }

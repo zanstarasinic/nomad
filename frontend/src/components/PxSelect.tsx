@@ -25,7 +25,8 @@ export default function PxSelect({ value, onChange, options, placeholder = 'Izbe
   const place = () => {
     const r = btn.current!.getBoundingClientRect()
     const up = r.bottom + 320 > innerHeight && r.top > innerHeight - r.bottom
-    setPos({ left: r.left, top: up ? r.top : r.bottom, width: Math.max(r.width, 200), up })
+    const width = Math.min(Math.max(r.width, 200), innerWidth - 16)
+    setPos({ left: Math.max(8, Math.min(r.left, innerWidth - width - 8)), top: up ? r.top : r.bottom, width, up })
   }
   const show = () => { place(); setActive(Math.max(0, items.findIndex(i => i.value === value))); setOpen(true) }
   const choose = (i: number) => { const it = items[i]; if (!it || it.disabled) return; onChange(it.value); setOpen(false); btn.current?.focus() }
@@ -67,12 +68,12 @@ export default function PxSelect({ value, onChange, options, placeholder = 'Izbe
       <ChevronsUpDown size={16} className="text-[#2CE8F5]" />
     </button>
     {open && createPortal(<ul ref={list} id={id} role="listbox" tabIndex={-1} aria-label={aria['aria-label']} aria-activedescendant={`${id}-${active}`}
-      className="fixed z-[100] max-h-[320px] overflow-y-auto bg-[#15133A] py-1 text-[15px]"
+      className="fixed z-[100] max-h-[min(320px,50dvh)] overflow-y-auto bg-[#15133A] py-1 text-[15px]"
       style={{ left: pos.left, width: pos.width, ...(pos.up ? { bottom: innerHeight - pos.top + 6 } : { top: pos.top + 6 }),
         boxShadow: '0 -3px 0 0 #2CE8F5, 0 3px 0 0 #2CE8F5, -3px 0 0 0 #2CE8F5, 3px 0 0 0 #2CE8F5, 7px 8px 0 0 #050414' }}>
       {items.map((it, i) => <li key={it.value} id={`${id}-${i}`} data-i={i} role="option" aria-selected={it.value === value} aria-disabled={it.disabled}
         onPointerEnter={() => !it.disabled && setActive(i)} onPointerDown={e => e.preventDefault()} onClick={() => choose(i)}
-        className={`flex items-center gap-2 px-3 py-2 cursor-pointer ${it.disabled ? 'opacity-40 cursor-default' : ''} ${i === active ? 'bg-[#2CE8F5] text-[#0B0A1F]' : 'text-text-primary'}`}>
+        className={`flex items-center gap-2 px-3 py-2 [@media(pointer:coarse)]:py-3 cursor-pointer ${it.disabled ? 'opacity-40 cursor-default' : ''} ${i === active ? 'bg-[#2CE8F5] text-[#0B0A1F]' : 'text-text-primary'}`}>
         <span className="w-4 shrink-0">{it.value === value && <Check size={16} />}</span><span className="truncate">{it.label}</span>
       </li>)}
     </ul>, document.body)}
