@@ -4,6 +4,7 @@ import BillList from '../components/BillList'
 import DailyBars from '../components/DailyBars'
 import ForecastCone from '../components/ForecastCone'
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
+import NomadLogo from '../components/NomadLogo'
 import { eur, getSubs, getTransactions, syncNow, type Overview as Data, type Tx } from '../lib/api'
 import { useData } from '../lib/useData'
 import type { Weather } from '../lib/weather'
@@ -63,20 +64,22 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
 
   return (
     <main className="relative z-[1] flex-1 min-w-0 px-4 pt-4 md:px-10 md:pt-8 pb-tab max-w-[1100px] mx-auto">
+      <h1 className="sr-only">Pregled</h1>
+      {/* phone: app name on top; syncing is the tab bar's centre button */}
+      <div className="desk:hidden mb-4"><NomadLogo /></div>
       <header className="flex items-center gap-3">
-        <h1 className="sr-only">Pregled</h1>
-        <div className="flex items-center gap-1 mr-auto -ml-2">
-          <button aria-label="Prejšnji mesec" className="p-2 text-[#2CE8F5] hover:bg-[#221E5C]" onClick={() => setMonth(shift(month, -1))}><ChevronLeft size={24} /></button>
+        <div className="flex items-center gap-1 flex-1 justify-between bg-surface shadow-[inset_0_0_0_2px_#2C2870] desk:flex-none desk:justify-start desk:bg-transparent desk:shadow-none desk:mr-auto desk:-ml-2">
+          <button aria-label="Prejšnji mesec" className="p-3 desk:p-2 text-[#2CE8F5] hover:bg-[#221E5C]" onClick={() => setMonth(shift(month, -1))}><ChevronLeft size={24} /></button>
           <span className="px text-[12px] sm:text-[14px] min-w-[150px] text-center whitespace-nowrap uppercase">{monthName(month)}</span>
-          <button aria-label="Naslednji mesec" className="p-2 text-[#2CE8F5] hover:bg-[#221E5C] disabled:opacity-25 disabled:hover:bg-transparent" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}><ChevronRight size={24} /></button>
+          <button aria-label="Naslednji mesec" className="p-3 desk:p-2 text-[#2CE8F5] hover:bg-[#221E5C] disabled:opacity-25 disabled:hover:bg-transparent" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}><ChevronRight size={24} /></button>
         </div>
-        <button className="btn" onClick={sync} disabled={busy} aria-busy={busy}
+        <button className="btn hidden desk:inline-flex" onClick={sync} disabled={busy} aria-busy={busy}
           title={synced ? `Zadnja sinhronizacija ${new Date(synced).toLocaleString('sl-SI', { dateStyle: 'short', timeStyle: 'short' })}` : 'Še ni sinhronizirano'}>
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} /><span className="hidden sm:inline">{busy ? 'Nalagam …' : 'Sinhroniziraj'}</span><span className="sr-only sm:hidden">Sinhroniziraj</span></button>
       </header>
       {problem && <p role="alert" className="mt-4 card !py-3 text-[#FFD23F] break-words">{problem}</p>}
 
-      <section className="card mt-8 !p-7 sm:!p-9" title={current ? `Na računih ${eur(safe.total_liquid)} − obveznosti ${eur(safe.unpaid_fixed_bills)} − varčevanje ${eur(safe.monthly_savings_target)}, razdeljeno na ${safe.remaining_days} ${days(safe.remaining_days)}` : undefined}>
+      <section className="card mt-5 desk:mt-8 !p-6 sm:!p-9" title={current ? `Na računih ${eur(safe.total_liquid)} − obveznosti ${eur(safe.unpaid_fixed_bills)} − varčevanje ${eur(safe.monthly_savings_target)}, razdeljeno na ${safe.remaining_days} ${days(safe.remaining_days)}` : undefined}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="px text-[10px] sm:text-[11px] text-[#2CE8F5] uppercase">{current ? 'Varno za porabo danes' : 'Porabljeno ta mesec'}</p>
           <p className="px text-[10px] sm:text-[11px] uppercase" style={{ color: 'var(--hp)' }}><span className="blink">●</span> {weather.label}</p>

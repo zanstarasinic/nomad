@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { State, Title } from '../components/ui'
+import { Monogram, State, Title } from '../components/ui'
 import { ArrowUp } from '../lib/icons'
 import { eur, getSubs, restoreSub, shortDate } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -18,11 +18,12 @@ export default function Subscriptions() {
       </section>
       <section className="card !p-0 overflow-hidden">
         <ul>
-          {data.subscriptions.map(s => <li key={s.merchant_clean} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 sm:px-6 py-4 border-b border-[#221E5C] last:border-0">
+          {data.subscriptions.map(s => <li key={s.merchant_clean} className="grid grid-cols-[auto_minmax(0,1fr)_auto] desk:grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 desk:gap-x-4 px-3 sm:px-6 py-3 desk:py-4 border-b-2 border-[#221E5C] last:border-0">
+            <span className="desk:hidden"><Monogram name={s.merchant_clean} /></span>
             <div className="min-w-0">
               <p className="text-[15px] flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium truncate min-w-0 max-w-full">{s.merchant_clean}</span>
                 {s.price_hike && <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 bg-[#FF8A1F] text-[#0B0A1F] text-[12px] font-semibold leading-none shadow-[2px_2px_0_0_#050414]" title={`Prej ${eur(s.previous_amount)}`}><ArrowUp size={12} />dražje za {eur(s.hike_delta_eur)}</span>}</p>
-              <p className="text-[13px] text-text-secondary mt-1">{CYCLE[s.cycle] ?? s.cycle} · naslednje <span className="num">{shortDate(s.next_expected_date)}</span></p>
+              <p className="text-[13px] text-text-secondary mt-1 truncate">{CYCLE[s.cycle] ?? s.cycle} · naslednje <span className="num">{shortDate(s.next_expected_date)}</span></p>
             </div>
             <p className="num text-[15px] self-center">{eur(s.latest_amount)}</p>
           </li>)}

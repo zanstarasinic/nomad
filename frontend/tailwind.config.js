@@ -1,6 +1,8 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: { extend: {
+    // Sidebar vs phone tab bar: a phone held sideways is wide but short, so it keeps the tab bar.
+    screens: { desk: { raw: '(min-width: 768px) and (min-height: 540px)' } },
     colors: {
       canvas: 'var(--bg-canvas)', sidebar: 'var(--bg-sidebar)', surface: 'var(--bg-surface)', 'surface-hover': 'var(--bg-elevated)', elevated: 'var(--bg-elevated)',
       border: 'var(--border-subtle)', control: 'var(--border-control)',

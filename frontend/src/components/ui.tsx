@@ -13,3 +13,21 @@ export const Kpi = ({ name, value, tone = '' }: { name: string; value: string; t
 
 export const Days = ({ value, set, options }: { value: number; set: (n: number) => void; options: number[] }) =>
   <PxSelect aria-label="Obdobje" value={String(value)} onChange={v => set(+v)} options={options.map(d => ({ value: String(d), label: `${d} dni` }))} />
+
+/** Square category tile: tinted block with the category's pixel icon (phone lists, detail sheet). */
+export const Tile = ({ look, size = 40 }: { look: { icon: (p: { size?: number }) => JSX.Element; color: string }; size?: number }) =>
+  <span aria-hidden="true" className="grid place-items-center shrink-0" style={{ width: size, height: size, color: look.color, background: `${look.color}22`, boxShadow: `inset 0 0 0 2px ${look.color}66` }}>
+    <look.icon size={Math.round(size * 0.5)} /></span>
+
+/** Filter chip: square, 40px tall, cyan when on. */
+export const Chip = ({ active, onClick, children, ...rest }: { active: boolean; onClick: () => void; children: ReactNode; 'aria-label'?: string; 'aria-haspopup'?: 'dialog' }) =>
+  <button type="button" aria-pressed={rest['aria-haspopup'] ? undefined : active} onClick={onClick} {...rest}
+    className={`shrink-0 h-10 px-4 inline-flex items-center gap-2 text-[15px] whitespace-nowrap ${active ? 'bg-[#2CE8F5] text-[#0B0A1F] font-semibold' : 'bg-surface text-text-primary shadow-[inset_0_0_0_2px_#4B45A8] active:bg-[#221E5C]'}`}>{children}</button>
+
+const TILE_COLORS = ['#2CE8F5', '#FF3DA8', '#FFD23F', '#3DFF7A', '#FF8A1F', '#B98CFF']
+/** Merchant monogram tile: first letter in the arcade face, colour fixed per name. */
+export const Monogram = ({ name, size = 40 }: { name: string; size?: number }) => {
+  const color = TILE_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TILE_COLORS.length]
+  return <span aria-hidden="true" className="grid place-items-center shrink-0 px text-[14px]" style={{ width: size, height: size, color, background: `${color}22`, boxShadow: `inset 0 0 0 2px ${color}66` }}>
+    {name.trim()[0]?.toUpperCase() ?? '?'}</span>
+}

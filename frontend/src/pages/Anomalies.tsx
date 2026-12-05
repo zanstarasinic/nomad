@@ -3,7 +3,7 @@ import DriftList from '../components/DriftList'
 import InsightChart from '../components/InsightChart'
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
 import TransactionDrawer from '../components/TransactionDrawer'
-import { Days, State, Title } from '../components/ui'
+import { Days, State, Tile, Title } from '../components/ui'
 import { ackAnomaly, eur, getAnomalies, getMining, getTransactions, linkFlik, unlink, type Anomaly, type InsightAction, type Tx } from '../lib/api'
 import { AlertTriangle, Check, ChevronRight, Undo2 } from '../lib/icons'
 import { useData } from '../lib/useData'
@@ -49,7 +49,7 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
   return <main className="page">
     <Title name="Odstopanja"><Days value={days} set={setDays} options={[30, 60, 90, 180]} /></Title>
     {error || !data ? <State error={error} retry={reload} /> : <div className="max-w-[860px] space-y-6">
-      <p className="text-[17px] text-text-secondary -mt-2">
+      <p className="text-[15px] desk:text-[17px] text-text-secondary -mt-2">
         {todo.length ? <><span className="num text-[#FFD23F]">{todo.length}</span> {todo.length === 1 ? 'stvar' : todo.length === 2 ? 'stvari' : 'stvari'} za pregled. Klikni vrstico in izveš, zakaj je nenavadna, kaj pomeni zate in kaj lahko narediš.</> : 'Nič nenavadnega za pregled. Vse je v redu.'}
       </p>
       {news && <div role="status" className="card !py-4 flex flex-wrap items-center gap-3">
@@ -57,13 +57,14 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
         {news.undo && <button className="btn" disabled={busy} onClick={() => { const u = news.undo!; setNews(null); void act(async () => { await u(); return { text: 'Razveljavljeno.' } }) }}><Undo2 size={14} />Razveljavi</button>}
       </div>}
 
-      <ul className="space-y-6">
+      <ul className="space-y-3 desk:space-y-6">
         {todo.map(a => { const e = a.explain, on = open === a.id
           return <li key={a.id} className="card !p-0">
-            <button className="w-full flex items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-6 text-left hover:bg-[#1A1748]" aria-expanded={on} onClick={() => setOpen(on ? null : a.id)}>
-              <AlertTriangle size={22} className={`mt-0.5 sm:mt-0 ${a.severity === 'high' ? 'text-[#FF3DA8]' : 'text-[#FF8A1F]'}`} />
+            <button className="w-full flex items-center gap-3 sm:gap-4 p-3 sm:p-6 text-left hover:bg-[#1A1748] active:bg-[#1A1748]" aria-expanded={on} onClick={() => setOpen(on ? null : a.id)}>
+              <span className="desk:hidden"><Tile look={{ icon: AlertTriangle, color: a.severity === 'high' ? '#FF3DA8' : '#FF8A1F' }} /></span>
+              <AlertTriangle size={22} className={`hidden desk:block ${a.severity === 'high' ? 'text-[#FF3DA8]' : 'text-[#FF8A1F]'}`} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] sm:text-[17px] font-semibold line-clamp-2 sm:truncate">{e?.headline ?? a.merchant_clean}</span>
+                <span className="block text-[16px] sm:text-[17px] font-semibold line-clamp-2 desk:truncate">{e?.headline ?? a.merchant_clean}</span>
                 <span className="block text-[14px] text-text-secondary mt-0.5">{NAMES[a.anomaly_type]} · {date(a.timestamp)}<span className="num sm:hidden text-[#FF8A1F] whitespace-nowrap"> · {eur(a.amount)}</span></span>
               </span>
               <span className="num hidden sm:inline text-[17px] text-[#FF8A1F] whitespace-nowrap">{eur(a.amount)}</span>

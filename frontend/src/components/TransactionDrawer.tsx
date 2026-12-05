@@ -1,5 +1,7 @@
 import { Plus, Trash2, X } from '../lib/icons'
 import PxSelect from './PxSelect'
+import { Tile } from './ui'
+import { txLook } from '../lib/categoryLook'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CATEGORIES, eur, getTransactions, linkFlik, patchTx, saveSplits, unlink, type Tx } from '../lib/api'
@@ -29,16 +31,17 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
     <div className="!mt-0 fade-in fixed inset-0 bg-[#050414]/70 z-[60]" onClick={close} />
     <aside role="dialog" aria-label={tx.merchant_clean} className="!mt-0 sheet md:animate-none fixed z-[61] inset-x-0 bottom-0 max-h-[90dvh] shadow-[0_-4px_0_0_#4B45A8] md:inset-x-auto md:right-0 md:top-0 md:max-h-none md:h-screen md:w-[420px] md:shadow-[-4px_0_0_0_#4B45A8] bg-surface flex flex-col"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="p-5 flex items-start gap-3">
-        <div className="min-w-0 mr-auto">
+      <div className="relative p-5 pt-6 flex flex-col items-center text-center desk:flex-row desk:items-start desk:text-left gap-3">
+        <span className="desk:hidden"><Tile look={txLook(tx)} size={52} /></span>
+        <div className="min-w-0 desk:mr-auto max-w-full">
           <h2 className="text-lg font-semibold truncate" title={tx.raw_description}>{tx.merchant_clean}</h2>
-          <p className="num text-xs text-text-secondary mt-1">{new Date(tx.timestamp.slice(0, 10) + 'T12:00').toLocaleDateString('sl-SI')} · {tx.tx_code}</p>
-          <p className="num text-2xl font-semibold mt-3">{eur(tx.effective_amount)}</p>
+          <p className="num font-px !font-normal text-[24px] text-[#FFD23F] desk:font-sans desk:!font-semibold desk:text-2xl desk:text-text-primary mt-3">{eur(tx.effective_amount)}</p>
+          <p className="num text-xs text-text-secondary mt-2">{new Date(tx.timestamp.slice(0, 10) + 'T12:00').toLocaleDateString('sl-SI')} · {tx.source === 'nlb' ? 'NLB' : 'Revolut'} · {tx.tx_code}</p>
           {tx.effective_amount !== tx.amount && <p className="num text-xs text-text-secondary">Plačano {eur(tx.amount)}</p>}
         </div>
-        <button aria-label="Zapri" onClick={close} className="-m-2 grid place-items-center w-11 h-11 text-text-secondary hover:text-text-primary"><X size={22} strokeWidth={1.5} /></button>
+        <button aria-label="Zapri" onClick={close} className="absolute right-3 top-3 desk:static desk:-m-2 grid place-items-center w-11 h-11 text-text-secondary hover:text-text-primary"><X size={22} strokeWidth={1.5} /></button>
       </div>
-      <div role="tablist" className="flex border-b border-border px-5 gap-5 overflow-x-auto [scrollbar-width:none] shrink-0">
+      <div role="tablist" className="flex justify-center desk:justify-start border-b border-border px-5 gap-5 overflow-x-auto [scrollbar-width:none] shrink-0">
         {TABS.map(t => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { setTab(t); setError('') }}
           className={`py-3 text-sm whitespace-nowrap border-b-2 ${t === tab ? 'border-[#2CE8F5] text-text-primary' : 'border-transparent text-text-secondary'}`}>{t}</button>)}
       </div>

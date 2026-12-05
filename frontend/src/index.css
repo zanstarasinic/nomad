@@ -84,7 +84,7 @@ h1 { line-height: 1.5 }
   .page { @apply relative z-[1] flex-1 min-w-0 px-4 pt-5 md:px-10 md:pt-10 max-w-[1200px] mx-auto space-y-5 md:space-y-6;
     padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
   .pb-tab { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
-  @media (min-width: 768px) { .page, .pb-tab { padding-bottom: calc(40px + env(safe-area-inset-bottom)) } }
+  @media (min-width: 768px) and (min-height: 540px) { .page, .pb-tab { padding-bottom: calc(40px + env(safe-area-inset-bottom)) } }
   .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-text-primary bg-elevated disabled:opacity-40; font-family: 'Press Start 2P', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0; border-radius: 0 !important;
     box-shadow: 0 -3px 0 0 var(--border-control), 0 3px 0 0 var(--border-control), -3px 0 0 0 var(--border-control), 3px 0 0 0 var(--border-control), 5px 6px 0 0 var(--px-shadow); margin: 3px; transition: transform 60ms steps(1) }
   .btn:hover:not(:disabled) { @apply bg-[#2E2878] }

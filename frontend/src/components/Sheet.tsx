@@ -16,14 +16,14 @@ export default function Sheet({ label, close, children }: { label: string; close
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     addEventListener('keydown', key)
-    panel.current?.querySelector<HTMLElement>('button, [href], input')?.focus({ preventScroll: true })
+    panel.current?.focus({ preventScroll: true })   // the sheet, not its first field: a focused input would pop the keyboard
     return () => { removeEventListener('keydown', key); document.body.style.overflow = overflow; opener?.focus?.({ preventScroll: true }) }
   }, [close])
 
   return createPortal(<>
     <div className="fade-in fixed inset-0 z-[60] bg-[#050414]/70" onClick={close} aria-hidden="true" />
-    <div ref={panel} role="dialog" aria-modal="true" aria-label={label}
-      className="sheet fixed inset-x-0 bottom-0 z-[61] max-h-[85dvh] flex flex-col bg-surface shadow-[0_-4px_0_0_#4B45A8,0_-12px_0_0_#050414]"
+    <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+      className="sheet outline-none fixed inset-x-0 bottom-0 z-[61] max-h-[85dvh] flex flex-col bg-surface shadow-[0_-4px_0_0_#4B45A8,0_-12px_0_0_#050414]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)', transform: dy ? `translateY(${dy}px)` : undefined }}>
       <div className="shrink-0 pt-3 pb-2 grid place-items-center cursor-grab touch-none" aria-hidden="true"
         onPointerDown={e => { drag.current = { y: e.clientY, dy: 0 }; (e.target as HTMLElement).setPointerCapture(e.pointerId) }}

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { Account } from '../lib/api'
-import { ChevronRight, LayoutGrid, More } from '../lib/icons'
+import { ChevronRight, LayoutGrid, More, RefreshCw } from '../lib/icons'
 import Sheet from './Sheet'
 import { Consent, items, LABEL, Version, type Page } from './Sidebar'
 
-/** The four places opened daily sit under the thumb; the rest live one tap away in "Več". */
-const MAIN: Page[] = ['Overview', 'Calendar', 'Transactions', 'Anomalies']
+/** Daily places under the thumb, sync in the middle (the one action), everything else one tap away in "Več". */
+const LEFT: Page[] = ['Overview', 'Transactions'], RIGHT: Page[] = ['Anomalies']
+const MAIN = [...LEFT, ...RIGHT]
 const SHORT: Partial<Record<Page, string>> = { 'Sync & Rules': 'Sinhronizacija' }
 const icon = (p: Page) => items.find(i => i[0] === p)![1]
 
-export default function TabBar({ accounts, page, go, unreviewed }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number }) {
+export default function TabBar({ accounts, page, go, unreviewed, sync, syncing }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number; sync: () => void; syncing: boolean }) {
   const [more, setMore] = useState(false)
   useEffect(() => setMore(false), [page])   // back button or any other navigation closes the sheet
   const rest = items.map(i => i[0]).filter(p => !MAIN.includes(p))
@@ -23,10 +24,22 @@ export default function TabBar({ accounts, page, go, unreviewed }: { accounts: A
   </>
 
   return <>
-    <nav aria-label="Glavni meni" className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-sidebar shadow-[0_-4px_0_0_#2C2870]"
+    <nav aria-label="Glavni meni" className="desk:hidden fixed inset-x-0 bottom-0 z-40 bg-sidebar shadow-[0_-4px_0_0_#2C2870]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
       <ul className="grid grid-cols-5">
-        {MAIN.map(p => <li key={p}>
+        {LEFT.map(p => <li key={p}>
+          <button onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}
+            aria-label={p === 'Transactions' && unreviewed ? `${LABEL[p]}, ${unreviewed} za pregled` : LABEL[p]}
+            className="w-full h-[62px] flex flex-col items-center justify-center gap-1.5 active:bg-[#221E5C]">
+            {tab(p === page, icon(p), LABEL[p], p === 'Transactions' ? unreviewed : 0)}
+          </button>
+        </li>)}
+        <li className="grid place-items-center">
+          <button onClick={sync} disabled={syncing} aria-busy={syncing} aria-label={syncing ? 'Sinhroniziram …' : 'Sinhroniziraj banki'}
+            className="-mt-7 w-14 h-14 grid place-items-center bg-[#2CE8F5] text-[#0B0A1F] shadow-[0_0_0_4px_#100E2E,0_0_0_7px_#9AF6FC,6px_8px_0_4px_#050414] active:translate-x-[3px] active:translate-y-[4px] disabled:opacity-80">
+            <RefreshCw size={26} className={syncing ? 'animate-spin' : ''} /></button>
+        </li>
+        {RIGHT.map(p => <li key={p}>
           <button onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}
             aria-label={p === 'Transactions' && unreviewed ? `${LABEL[p]}, ${unreviewed} za pregled` : LABEL[p]}
             className="w-full h-[62px] flex flex-col items-center justify-center gap-1.5 active:bg-[#221E5C]">

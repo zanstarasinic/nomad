@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Sidebar, { PAGES, type Page } from './components/Sidebar'
 import TabBar from './components/TabBar'
 import { State } from './components/ui'
-import { getOverview } from './lib/api'
+import { getOverview, syncNow } from './lib/api'
 import { useData } from './lib/useData'
 import { weatherOf } from './lib/weather'
 import Anomalies from './pages/Anomalies'
@@ -29,19 +29,34 @@ export default function App() {
   const { data, error, reload } = useData(() => getOverview(month), month)
   useEffect(() => { const f = () => { setPage(fromHash()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const weather = weatherOf(data, thisMonth)
+  // Phone tab bar's centre button: sync both banks, then remount the open page so every widget refetches.
+  const [syncing, setSyncing] = useState(false)
+  const [epoch, setEpoch] = useState(0)
+  const [notice, setNotice] = useState('')
+  async function sync() {
+    setSyncing(true); setNotice('')
+    try {
+      const result = await syncNow()
+      const failed = Object.entries(result).filter(([, r]) => r.status === 'error').map(([id]) => id === 'nlb_eur' ? 'NLB' : 'Revolut')
+      setNotice(failed.length ? `Sinhronizacija ${failed.join(' in ')} ni uspela.` : 'Sinhronizirano.')
+      await reload(); setEpoch(e => e + 1)
+    } catch (e) { setNotice((e as Error).message) } finally { setSyncing(false) }
+  }
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4000); return () => clearTimeout(t) }, [notice])
   const go = (p: Page, f: { category?: string; month?: string } = {}) => { setReview(false); setFilter(f); location.hash = encodeURIComponent(p); setPage(p); scrollTo(0, 0) }
   return (
     <div className="relative flex min-h-screen bg-canvas" data-weather={weather.kind}>
       <div className="stars" aria-hidden="true" /><div className="crt" aria-hidden="true" />
       <Sidebar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} review={() => { go('Transactions'); setReview(true) }} />
-      {page === 'Transactions' ? <Transactions key={JSON.stringify(filter) + review} reviewFirst={review} initial={filter} changed={reload} />
+      <Fragment key={epoch}>{page === 'Transactions' ? <Transactions key={JSON.stringify(filter) + review} reviewFirst={review} initial={filter} changed={reload} />
         : page === 'Patterns' ? <Patterns /> : page === 'Subscriptions' ? <Subscriptions />
         : page === 'Anomalies' ? <Anomalies go={go} /> : page === 'Simulator' ? <Simulator />
         : page === 'Sync & Rules' ? <SyncRules accounts={data?.accounts ?? []} changed={reload} />
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>
         : page === 'Calendar' ? <Calendar data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} />
-        : <Overview data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} reload={reload} go={go} weather={weather} />}
-      <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} />
+        : <Overview data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} reload={reload} go={go} weather={weather} />}</Fragment>
+      <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} sync={sync} syncing={syncing} />
+      {notice && <p role="status" className="desk:hidden fade-in fixed inset-x-4 z-50 card !m-0 !py-3 text-[15px] text-center" style={{ bottom: 'calc(86px + env(safe-area-inset-bottom))' }}>{notice}</p>}
     </div>
   )
 }

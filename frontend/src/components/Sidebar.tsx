@@ -18,7 +18,7 @@ export const LABEL: Record<Page, string> = {
 export default function Sidebar({ accounts, page, go, unreviewed, review }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number; review: () => void }) {
   const [open, setOpen] = useState(() => window.innerWidth > 1024)
   return (
-    <aside className={`${open ? 'w-60' : 'w-16'} shrink-0 h-screen sticky top-0 z-10 bg-sidebar hidden md:flex flex-col shadow-[4px_0_0_0_#2C2870]`}>
+    <aside className={`${open ? 'w-60' : 'w-16'} shrink-0 h-screen sticky top-0 z-10 bg-sidebar hidden desk:flex flex-col shadow-[4px_0_0_0_#2C2870]`}>
       <div className={`h-16 flex items-center ${open ? 'px-5' : 'justify-center'}`}><NomadLogo compact={!open} /></div>
       <nav className="flex-1 pt-2">
         {items.map(([name, Icon]) => <div key={name} className="relative">

@@ -50,7 +50,7 @@ Gotchas: `core/config.py` reads `.env` at import, so restart after changing it. 
 | `api/main.py` | All endpoints under `/api/*` |
 | `frontend/src/pages/` | Overview, Calendar, Transactions, Patterns, Subscriptions, Anomalies, Simulator, SyncRules |
 | `frontend/src/components/` | Sidebar (≥768 px), TabBar + Sheet (phones), BillList, DailyBars, MonthCalendar, MerchantTriage, PxSelect, TransactionDrawer, WidgetErrorBoundary, ui |
-| `frontend/src/lib/` | `api.ts` (types, calls, `eur`, `CATEGORIES`), `weather.ts` (month status), `icons.tsx` (pixel icons), `useData`, `useWidth`, `colors` |
+| `frontend/src/lib/` | `api.ts` (types, calls, `eur`, `CATEGORIES`), `weather.ts` (month status), `categoryLook.ts` (icon + colour per category), `icons.tsx` (pixel icons), `useData`, `useWidth`, `colors` |
 | `scripts/` | `run_local.sh`, `generate_icons.py` (Pillow, home-screen icons from the logo grid) |
 | `deploy/DEPLOYMENT.md` | Localhost and Hetzner + Tailscale + iPhone setup |
 | `design-snapshots/money-weather/` | Previous design, restorable (see its `RESTORE.md`) |
@@ -97,5 +97,5 @@ Security: CORS and an Origin check allow writes only from the Vite dev server an
 - Design: **Retro arcade** (see `DESIGN.md`). Press Start 2P for titles, buttons and hero figures; SF Pro for text and small numbers (`.num`). Pixel panels `.card`, buttons `.btn`/`.go`, inputs `.field`, dropdowns `PxSelect` (never a native `<select>`), icons from `lib/icons.tsx`.
 - Overview shows only: safe-to-spend, month HP bar, last 30 days, month forecast (full width), next 3 bills, top 5 categories. Details live on their own pages.
 - Every card is wrapped in `WidgetErrorBoundary`. Respect `prefers-reduced-motion`.
-- Phones (<768 px, mainly the iPhone home-screen app): bottom `TabBar` (Pregled, Koledar, Transakcije, Odstopanja, Več → `Sheet`) replaces the sidebar. Pages use `.page` (or `.pb-tab`) so content clears the tab bar and home indicator. Overlays render through a portal to `<body>` (pages are `z-[1]` stacking contexts). Touch: 44 px targets and 16 px inputs under `pointer: coarse`; never hide an action behind hover alone.
+- Phones (Tailwind screen `desk:` = ≥768 px wide **and** ≥540 px tall; below that, incl. a landscape iPhone): bottom `TabBar` (Pregled, Transakcije, centre sync button, Odstopanja, Več → `Sheet` with Koledar, Vzorci, Naročnine, Simulator, Sinhronizacija) replaces the sidebar. Phone-only patterns, all behind `desk:`: day-grouped transaction feed with daily totals, filter chips + Filtri sheet, category `Tile` (`lib/categoryLook.ts`) and merchant `Monogram`, centred detail sheet. Desktop layout must stay unchanged. Pages use `.page` (or `.pb-tab`) so content clears the tab bar and home indicator. Overlays render through a portal to `<body>` (pages are `z-[1]` stacking contexts). Touch: 44 px targets and 16 px inputs under `pointer: coarse`; never hide an action behind hover alone.
 - The sidebar shows the app version (`frontend/package.json` `version`) and git commit, injected by `vite.config.ts`.
