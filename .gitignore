@@ -1,0 +1,15 @@
+.env
+*.pem
+*.db
+*.db-*
+*.csv
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
+# Design-tool working files: review screenshots show real balances and payments
+.impeccable/review/
+.impeccable/questions/
+.impeccable/*.json

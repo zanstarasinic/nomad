@@ -1,0 +1,42 @@
+import { useState } from 'react'
+import { State, Title } from '../components/ui'
+import { eur, getSubs, restoreSub, shortDate } from '../lib/api'
+import { useData } from '../lib/useData'
+
+const CYCLE: Record<string, string> = { monthly: 'mesečno', quarterly: 'četrtletno', annual: 'letno' }
+
+export default function Subscriptions() {
+  const { data, error, reload } = useData(getSubs, '')
+  const [busy, setBusy] = useState<string | null>(null)
+  return <main className="page">
+    <Title name="Naročnine" />
+    {error || !data ? <State error={error} retry={reload} /> : <div className="max-w-[760px] space-y-5">
+      <section className="on-sky">
+        <p className="num text-[56px] font-extralight leading-none tracking-[-0.04em]">{eur(data.monthly_total)}</p>
+        <p className="soft text-[17px] mt-3">na mesec · <span className="num">{eur(data.annualized_total, 0)}</span> na leto · <span className="num">{data.subscriptions.length}</span> naročnin</p>
+      </section>
+      <section className="card !p-0 overflow-hidden">
+        <ul>
+          {data.subscriptions.map(s => <li key={s.merchant_clean} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-6 py-4 border-b border-[#F2F2F4] last:border-0">
+            <div className="min-w-0">
+              <p className="text-[15px] flex items-center gap-2"><span className="font-medium truncate">{s.merchant_clean}</span>
+                {s.price_hike && <span className="shrink-0 text-[12px] rounded-full px-2 py-0.5 text-[#B25000] bg-[#FF9500]/12" title={`Prej ${eur(s.previous_amount)}`}>dražje za {eur(s.hike_delta_eur)}</span>}</p>
+              <p className="text-[13px] text-text-secondary mt-1">{CYCLE[s.cycle] ?? s.cycle} · naslednje <span className="num">{shortDate(s.next_expected_date)}</span></p>
+            </div>
+            <p className="num text-[15px] self-center">{eur(s.latest_amount)}</p>
+          </li>)}
+          {!data.subscriptions.length && <li className="px-6 py-12 text-center text-text-secondary">Ni najdenih naročnin.</li>}
+        </ul>
+      </section>
+      {data.hidden.length > 0 && <section className="card">
+        <h2 className="text-[17px] font-semibold">Skrite naročnine</h2>
+        <p className="text-[13px] text-text-secondary mt-1">Označene so kot »ni naročnina«, zato ne štejejo med obveznosti.</p>
+        <ul className="mt-3">{data.hidden.map(s => <li key={s.merchant_clean} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 py-2 text-[15px]">
+          <span className="truncate">{s.merchant_clean}</span><span className="num text-text-secondary">{eur(s.latest_amount)}</span>
+          <button className="btn !h-8 !text-[13px]" disabled={busy !== null}
+            onClick={async () => { setBusy(s.merchant_clean); try { await restoreSub(s.merchant_clean); await reload() } finally { setBusy(null) } }}>{busy === s.merchant_clean ? '…' : 'Vrni med obveznosti'}</button>
+        </li>)}</ul>
+      </section>}
+    </div>}
+  </main>
+}

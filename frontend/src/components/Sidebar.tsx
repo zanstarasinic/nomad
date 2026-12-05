@@ -1,0 +1,58 @@
+import { Activity, AlertTriangle, ArrowLeftRight, CalendarDays, LayoutGrid, PanelLeft, Repeat, Settings2, SlidersHorizontal } from '../lib/icons'
+import { useState } from 'react'
+import type { Account } from '../lib/api'
+import NomadLogo from './NomadLogo'
+
+const items = [
+  ['Overview', LayoutGrid], ['Calendar', CalendarDays], ['Transactions', ArrowLeftRight], ['Patterns', Activity], ['Subscriptions', Repeat],
+  ['Anomalies', AlertTriangle], ['Simulator', SlidersHorizontal], ['Sync & Rules', Settings2],
+] as const
+
+export type Page = (typeof items)[number][0]
+export const PAGES = items.map(i => i[0]) as Page[]
+export const LABEL: Record<Page, string> = {
+  Overview: 'Pregled', Calendar: 'Koledar', Transactions: 'Transakcije', Patterns: 'Vzorci', Subscriptions: 'Naročnine',
+  Anomalies: 'Odstopanja', Simulator: 'Simulator', 'Sync & Rules': 'Sinhronizacija in pravila',
+}
+
+export default function Sidebar({ accounts, page, go, unreviewed, review }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number; review: () => void }) {
+  const [open, setOpen] = useState(() => window.innerWidth > 900)
+  return (
+    <aside className={`${open ? 'w-60' : 'w-16'} shrink-0 h-screen sticky top-0 z-10 bg-sidebar flex flex-col shadow-[4px_0_0_0_#2C2870]`}>
+      <div className={`h-16 flex items-center ${open ? 'px-5' : 'justify-center'}`}><NomadLogo compact={!open} /></div>
+      <nav className="flex-1 pt-2">
+        {items.map(([name, Icon]) => <div key={name} className="relative">
+          <button onClick={() => go(name)} title={LABEL[name]} aria-label={LABEL[name]}
+            aria-current={name === page ? 'page' : undefined}
+            className={`mx-3 w-[calc(100%-24px)] mb-1 !px-3 h-10 flex items-center gap-3 text-[16px] ${open ? 'px-[18px]' : 'justify-center'} ${name === page
+              ? 'bg-[#2CE8F5] text-[#0B0A1F]' : 'text-[#A6A2D4] hover:bg-[#221E5C] hover:text-text-primary'}`}>
+            <Icon size={18} strokeWidth={1.5} />{open && <span className="truncate">{LABEL[name]}</span>}
+          </button>
+          {name === 'Transactions' && unreviewed > 0 && <button onClick={review} title={`${unreviewed} transakcij brez kategorije`} aria-label={`Razvrsti ${unreviewed} transakcij`}
+            className={`num absolute top-1/2 -translate-y-1/2 rounded-full font-medium ${open
+              ? 'right-6 h-5 px-1.5 px text-[9px] leading-5 bg-[#FF3DA8] text-[#0B0A1F] hover:bg-[#FF77C2]'
+              : 'right-3 top-2 translate-y-0 w-2 h-2 bg-[#FF3DA8]'}`}>{open && unreviewed}</button>}
+        </div>)}
+      </nav>
+      {open && <div className="px-5 py-3 border-t border-[#221E5C] space-y-1.5">
+        <p className="text-[11px] text-text-secondary mb-1">Dostop do banke še</p>
+        {accounts.map(a => {
+          const days = a.consent_valid_until ? Math.ceil((Date.parse(a.consent_valid_until) - Date.now()) / 864e5) : null
+          return <div key={a.id} className="flex justify-between text-xs text-text-secondary"
+            title={`${a.name}: dostop do banke ${days === null ? 'ni nastavljen' : days > 0 ? `poteče čez ${days} dni` : 'je potekel'}`}>
+            <span>{a.id === 'nlb_eur' ? 'NLB' : 'Revolut'}</span>
+            <span className={`num ${days !== null && days < 14 ? 'text-[#FFD23F]' : ''}`}>{days === null ? '–' : `${Math.max(days, 0)} d`}</span>
+          </div>
+        })}
+      </div>}
+      <button onClick={() => go('Sync & Rules')} aria-label="Nastavitve" title="Nastavitve"
+        className={`h-11 border-t border-[#221E5C] flex items-center gap-3 text-sm text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
+        <Settings2 size={18} strokeWidth={1.5} />{open && 'Nastavitve'}
+      </button>
+      <button onClick={() => setOpen(!open)} aria-label="Skrij ali pokaži meni"
+        className={`h-11 border-t border-[#221E5C] flex items-center text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
+        <PanelLeft size={18} strokeWidth={1.5} />
+      </button>
+    </aside>
+  )
+}

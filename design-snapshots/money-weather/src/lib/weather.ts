@@ -1,0 +1,20 @@
+import type { Overview } from './api'
+
+export type Kind = 'clear' | 'mixed' | 'storm'
+export interface Weather { kind: Kind; label: string; line: string }
+
+/**
+ * The month as weather: clear while spending is within plan, changeable when it runs ahead
+ * of plan, a storm once the monthly limit is passed. Drives the sky behind the whole app.
+ */
+export function weatherOf(data: Overview | null | undefined, thisMonth: string): Weather {
+  if (!data) return { kind: 'clear', label: 'Jasno', line: '' }
+  const burn = data.burn_rate, target = burn.monthly_variable_target
+  const known = burn.series.filter(p => p.actual_cumulative !== null).length
+  const used = burn.series[known - 1]?.actual_cumulative ?? 0
+  const current = data.month === thisMonth
+  const plan = current ? burn.series[known - 1]?.ideal_cumulative ?? 0 : target
+  if (used > target) return { kind: 'storm', label: 'Nevihta', line: 'Mesečna meja je presežena.' }
+  if (current && used > plan * 1.05) return { kind: 'mixed', label: 'Spremenljivo', line: 'Porabljaš hitreje od plana.' }
+  return { kind: 'clear', label: 'Jasno', line: current ? 'Porabljaš v okviru plana.' : 'Mesec je ostal pod mejo.' }
+}

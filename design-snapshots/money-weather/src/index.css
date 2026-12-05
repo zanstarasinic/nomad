@@ -1,0 +1,51 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root {
+  --bg-canvas: #FFFFFF; --bg-surface: #FFFFFF; --bg-elevated: #F4F4F4; --bg-sidebar: #F9F9F9;
+  --border-subtle: #ECECEC; --border-control: #E3E3E3;
+  --text-primary: #0D0D0D; --text-secondary: #6B6B6B;
+  --chart-blue: #0071E3; --chart-violet: #5E5CE6; --chart-mint: #34C759; --chart-amber: #B25000; --chart-orange: #FF9500;
+}
+html { color-scheme: light; accent-color: #0071E3 }
+/* The sky: the month's weather painted behind every page. */
+[data-weather] header .label { color: rgba(255, 255, 255, .82) }
+[data-weather="clear"] { --accent: #1F6FE0; --sky: linear-gradient(172deg, #1557C8 0%, #2C74E2 38%, #5C9BEC 72%, #9CC4F3 100%); --sky-glow: rgba(255, 255, 255, .34) }
+[data-weather="mixed"] { --accent: #B4507A; --sky: linear-gradient(172deg, #3D2F7E 0%, #7C3F86 34%, #C2587A 64%, #EE9363 100%); --sky-glow: rgba(255, 214, 160, .38) }
+[data-weather="storm"] { --accent: #4B5670; --sky: linear-gradient(172deg, #161C2A 0%, #2A3245 40%, #475069 75%, #7A8299 100%); --sky-glow: rgba(190, 205, 255, .16) }
+.sky { position: absolute; inset: 0 0 auto 0; height: 360px; overflow: hidden; background: var(--sky); transition: background 1s ease;
+  -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent); mask-image: linear-gradient(to bottom, #000 74%, transparent) }
+.sky-tall { height: 1120px; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent) }
+@media (min-width: 768px) { .sky-tall { height: 800px } }
+.sky-glow { position: absolute; width: 620px; height: 620px; right: -140px; top: -260px; border-radius: 50%;
+  background: radial-gradient(circle, var(--sky-glow), transparent 65%); animation: drift 38s ease-in-out infinite alternate }
+.sky-glow-2 { width: 520px; height: 520px; left: 18%; right: auto; top: 40px; opacity: .55; animation-duration: 52s; animation-direction: alternate-reverse }
+@keyframes drift { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(-90px, 40px, 0) } }
+.frost { background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid rgba(255, 255, 255, .22) }
+[data-weather="storm"] .frost { background: rgba(255, 255, 255, .08) }
+.on-sky { color: #FFFFFF }
+.on-sky .soft { color: rgba(255, 255, 255, .78) }
+::-webkit-scrollbar { width: 10px; height: 10px }
+::-webkit-scrollbar-thumb { background: #DADADA; border-radius: 10px; border: 2px solid var(--bg-canvas) }
+.grow-bar { transition: width .7s cubic-bezier(.16, 1, .3, 1), opacity .2s ease-out }
+@starting-style { .grow-bar { width: 0 } }
+.rise { transition: transform .7s cubic-bezier(.16, 1, .3, 1), opacity .4s ease-out }
+@starting-style { .rise { transform: scaleX(0); opacity: 0 } }
+.rise-y { transform-origin: bottom; transition: transform .6s cubic-bezier(.16, 1, .3, 1), background-color .15s }
+@starting-style { .rise-y { transform: scaleY(0) } }
+@media (prefers-reduced-motion: reduce) { .grow-bar, .rise, .rise-y { transition: none } .sky-glow { animation: none } .sky { transition: none } }
+::selection { background: #CCE3FA; color: #0D0D0D }
+body { @apply bg-canvas text-text-primary font-sans antialiased; letter-spacing: -0.008em }
+h1 { letter-spacing: -0.025em }
+button, input, select { font: inherit; letter-spacing: inherit }
+input, textarea { caret-color: #0071E3 }
+*:focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px }
+@layer components {
+  .num { @apply tabular-nums }
+  .num.text-6xl, .num.text-7xl, .num.text-5xl, .num.text-4xl { letter-spacing: -0.035em }
+  .card { @apply bg-surface rounded-[22px] p-6; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px rgba(16, 24, 40, .06) }
+  .label { @apply text-sm text-text-secondary }
+  .field { @apply h-10 px-4 rounded-xl border border-control bg-surface text-sm text-text-primary min-w-0 }
+  .page { @apply relative flex-1 min-w-0 px-5 py-8 md:px-10 md:py-10 max-w-[1200px] mx-auto space-y-5 }
+  .go { @apply !bg-[#0D0D0D] !text-white !border-transparent font-medium hover:!bg-[#2F2F2F] }
+  .pill { @apply !rounded-full !px-4 }
+  .btn { @apply inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-control bg-surface text-sm font-medium text-text-primary hover:bg-elevated disabled:opacity-50 disabled:hover:bg-surface }
+}
