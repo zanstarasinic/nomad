@@ -680,3 +680,45 @@ def test_merchant_bands_match_outlier_rule(conn):
     band, = analytics.get_merchant_bands(conn, 60, today=TODAY)
     assert band["merchant_clean"] == "Spar" and band["upper"] > 20
     assert [r["outlier"] for r in band["recent"]] == [True]
+
+
+def test_outlier_is_explained_with_numbers_hints_and_actions(conn):
+    from core import insights
+    for d in ("2026-09-01", "2026-09-10", "2026-09-20", "2026-10-01", "2026-10-15"):
+        add(conn, d, -12, "Spar", "Trgovina / Vsakdan")
+    big = add(conn, "2026-12-01", -60, "Spar", "Trgovina / Vsakdan")
+    add(conn, "2026-12-01", -60, "Spar", "Trgovina / Vsakdan")            # same amount: possible double charge
+    add(conn, "2026-12-02", 25, "Flik Ana", "P2P / Flik")                 # someone paid back part of it
+    a = next(x for x in analytics.detect_anomalies(conn, 60, TODAY) if x["transaction_id"] == big)
+    e = insights.explain(conn, a, TODAY)
+    assert "5,0× več" in e["why"][0] and e["chart"]["type"] == "strip" and e["chart"]["value"] == 60
+    assert e["extra"] == 48 and any("% mesečne meje" in i for i in e["impact"])
+    kinds = [r["kind"] for r in e["reasons"]]
+    assert {"flik", "duplicate", "split"} <= set(kinds)
+    flik = next(r for r in e["reasons"] if r["kind"] == "flik")
+    assert flik["action"] == {"type": "link_flik", "label": "Poveži Flik", "transaction_id": big, "other_id": flik["action"]["other_id"], "amount": 25.0}
+
+
+def test_spike_explanation_lists_the_week_and_fees_are_not_spikes(conn):
+    from core import insights
+    for w in range(1, 9):                                   # quiet weeks before: one coffee, one fee
+        d = (date(2026, 11, 30) - timedelta(weeks=w)).isoformat()
+        add(conn, d, -3, "Kava", "Hrana zunaj")
+        add(conn, d, -0.5, "NLB fees", "Bančni stroški")
+    for d in ("2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"):   # this week: busy
+        add(conn, d, -3, "Kava", "Hrana zunaj")
+        add(conn, d, -3, "Burek", "Hrana zunaj")
+        add(conn, d, -0.5, "NLB fees", "Bančni stroški")
+    spikes = [x for x in analytics.detect_anomalies(conn, 60, TODAY) if x["anomaly_type"] == "frequency_spike"]
+    assert [s["category"] for s in spikes] == ["Hrana zunaj"]
+    e = insights.explain(conn, spikes[0], TODAY)
+    assert e["chart"]["type"] == "weeks" and len(e["chart"]["weeks"]) == 12 and len(e["items"]) == len(spikes[0]["transaction_ids"])
+    assert e["reasons"][0]["action"]["type"] == "week"
+
+
+def test_acknowledge_is_reversible(conn):
+    from core import insights
+    insights.set_acknowledged(conn, "merchant_outlier:7", True)
+    assert insights.acknowledged(conn) == {"merchant_outlier:7"}
+    insights.set_acknowledged(conn, "merchant_outlier:7", False)
+    assert insights.acknowledged(conn) == set()

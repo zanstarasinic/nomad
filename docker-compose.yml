@@ -1,0 +1,27 @@
+# 24/7 server mode (also fine on a Mac). Data lives in ./data on the host: database, private key, backups.
+# BIND_HOST in .env decides who can reach it: 127.0.0.1 (this machine only) or the server's Tailscale IP.
+# Never 0.0.0.0 on a public server: NOMAD has no login, and Docker's published ports bypass ufw.
+services:
+  nomad:
+    build: .
+    image: nomad:latest
+    container_name: nomad
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false        # friends can try it without a .env; bank sync then just stays off
+    environment:
+      DATA_DIR: /app/data
+      DB_PATH: /app/data/finance.db
+      EB_PRIVATE_KEY_PATH: /app/data/private.pem
+      TZ: ${TZ:-Europe/Ljubljana}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

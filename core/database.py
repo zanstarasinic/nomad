@@ -1,9 +1,12 @@
 """SQLite connection, schema and seed data."""
 import sqlite3
-from pathlib import Path
+import threading
 
-ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DB = ROOT / "finance.db"
+from core import config
+
+ROOT = config.ROOT
+# One writer at a time: API requests and the daily scheduler job share this lock.
+write_lock = threading.Lock()
 
 CATEGORIES = [
     "Trgovina / Vsakdan", "Hrana zunaj", "Dostava", "Šport / Dodatki", "Najem športa", "Prevoz",
@@ -17,6 +20,7 @@ DEFAULT_SETTINGS = {
     "monthly_variable_target": "450.0",
     "monthly_savings_target": "200.0",
     "new_merchant_anomaly_threshold": "50.0",
+    "category_drift_min_eur": "25.0",
 }
 
 SEED_RULES = [
@@ -124,9 +128,16 @@ CREATE TABLE IF NOT EXISTS transaction_links (
 
 def connect(path=None) -> sqlite3.Connection:
     """Open the database, creating tables and seeds on first use."""
-    conn = sqlite3.connect(str(path or DEFAULT_DB), check_same_thread=False)
+    if path is None:
+        config.migrate_legacy()
+        path = config.DB_PATH
+    conn = sqlite3.connect(str(path), check_same_thread=False, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # WAL: readers never wait for the background sync or a backup; writers wait up to 5 s instead of failing.
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA synchronous = NORMAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     init_db(conn)
     return conn
 

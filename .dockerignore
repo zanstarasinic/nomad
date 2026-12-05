@@ -1,0 +1,17 @@
+# never bake data or secrets into the image
+data/
+.env
+*.db
+*.db-*
+*.pem
+*.csv
+.git/
+.venv/
+**/__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+design-snapshots/
+docs/
+tests/
+.impeccable/

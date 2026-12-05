@@ -34,7 +34,7 @@ def data(client):
 
 
 @pytest.mark.parametrize("path", ["overview", "overview?month=2026-11", "transactions", "patterns", "patterns?days=1",
-                                  "subscriptions", "anomalies", "rules", "settings"])
+                                  "subscriptions", "anomalies", "rules", "settings", "datamining/insights"])
 def test_reads_work_empty_and_filled(client, path):
     assert client.get("/api/" + path).status_code == 200
     client.post("/api/import-csv", files={"file": ("n.csv", NLB.encode())}, data={"source": "nlb"})
@@ -137,3 +137,21 @@ def test_sankey_and_patterns_payloads(client, data):
     assert client.get("/api/patterns/sankey?month=2026-13").status_code == 422
     p = client.get("/api/patterns").json()
     assert len(p["by_weekday_hour"]) == 7 * 24 and "category_comparison" in p
+
+
+def test_anomalies_carry_explanations_and_ack(client, data):
+    rows = client.get("/api/anomalies?days=3650").json()
+    assert all("explain" in a and "acknowledged" in a for a in rows)
+    r = client.post("/api/anomalies/ack", json={"id": "x:1", "ok": True})
+    assert r.status_code == 200 and r.json()["acknowledged"] == ["x:1"]
+    assert client.post("/api/anomalies/ack", json={"id": "x:1", "ok": False}).json()["acknowledged"] == []
+
+
+def test_datamining_endpoints(client, data):
+    mc = client.get("/api/overview?month=2026-12").json()["monte_carlo"]
+    assert mc["month"] == "2026-12" and "prob_within_target" in mc and "forecast_series" in mc
+    r = client.get("/api/datamining/insights").json()
+    assert set(r) == {"common_start_date", "category_drift_min_eur", "category_drift", "sequential_patterns", "day_clusters"}
+    assert r["common_start_date"] == "2026-11-03"
+    assert client.put("/api/settings", json={"category_drift_min_eur": 40}).json()["category_drift_min_eur"] == 40
+    assert client.put("/api/settings", json={"category_drift_min_eur": -5}).status_code == 422

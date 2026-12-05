@@ -7,8 +7,8 @@ const TABS = ['Kategorija in pravilo', 'Razdeli račun', 'Poveži Flik'] as cons
 const toNumber = (s: string) => Number(s.trim().replace(',', '.'))
 const cents = (n: number) => Math.round(n * 100)
 
-export default function TransactionDrawer({ tx, close, changed }: { tx: Tx; close: () => void; changed: () => Promise<void> }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>(TABS[0])
+export default function TransactionDrawer({ tx, close, changed, start = 0 }: { tx: Tx; close: () => void; changed: () => Promise<void>; start?: 0 | 1 | 2 }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>(TABS[start])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {

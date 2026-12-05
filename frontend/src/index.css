@@ -20,7 +20,9 @@ html { color-scheme: dark; accent-color: #2CE8F5; scrollbar-color: #4B45A8 #0B0A
 ::-webkit-scrollbar { width: 12px; height: 12px; background: #0B0A1F }
 ::-webkit-scrollbar-thumb { background: #4B45A8; border: 3px solid #0B0A1F }
 ::selection { background: #FFD23F; color: #0B0A1F }
-body { @apply bg-canvas text-text-primary antialiased; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 16px; letter-spacing: -0.005em }
+body { @apply bg-canvas text-text-primary antialiased; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 16px; letter-spacing: -0.005em;
+  /* home-screen app on iPhone: keep content clear of the notch and home bar (0 everywhere else) */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 svg { image-rendering: pixelated }
 /* No rounded corners on the pixel grid. */
 *, ::before, ::after { border-radius: 0 !important }

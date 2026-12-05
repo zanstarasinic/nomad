@@ -15,5 +15,6 @@ export const CloudLightning = icon(X.Zap), CloudSun = icon(X.CloudSun), Sun = ic
 export const LayoutGrid = icon(X.Layout), PanelLeft = icon(X.Menu), Plus = icon(X.Plus), RefreshCw = icon(X.Reload)
 export const Repeat = icon(X.Repeat), Settings2 = icon(X.SettingsCog), SlidersHorizontal = icon(X.Sliders)
 export const Trash2 = icon(X.Trash), Undo2 = icon(X.Undo), Upload = icon(X.Upload), Close = icon(X.Close)
+export const TrendingUp = icon(X.TrendingUp), Link = icon(X.Link)
 export const Coins = icon(X.Coins), Heart = icon(X.Heart), Trophy = icon(X.Trophy), Wallet = icon(X.Wallet)
 export { Close as X }

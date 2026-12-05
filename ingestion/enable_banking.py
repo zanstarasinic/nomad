@@ -16,7 +16,7 @@ import jwt
 import requests
 from dotenv import load_dotenv
 
-from core import cleaner, database
+from core import cleaner, config, database
 from core.records import store_payloads
 
 API = "https://api.enablebanking.com"
@@ -41,8 +41,7 @@ class Client:
         if not self.app_id:
             raise EnableBankingError("EB_APP_ID is missing from .env")
         if private_key is None:
-            path = Path(os.getenv("EB_PRIVATE_KEY_PATH", "./private.pem"))
-            path = path if path.is_absolute() else database.ROOT / path
+            path = config.private_key_path()
             if not path.exists():
                 raise EnableBankingError(f"private key not found: {path}")
             private_key = path.read_bytes()
