@@ -63,9 +63,9 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
   }
 
   return (
-    <main className="relative z-[1] flex-1 min-w-0 px-4 pt-4 md:px-10 md:pt-8 pb-tab max-w-[1100px] mx-auto">
+    <main className="pull-shift relative z-[1] flex-1 min-w-0 px-4 pt-4 md:px-10 md:pt-8 pb-tab max-w-[1100px] mx-auto">
       <h1 className="sr-only">Pregled</h1>
-      {/* phone: app name on top; syncing is the tab bar's centre button */}
+      {/* phone: app name on top; pull the page down to sync */}
       <div className="desk:hidden mb-4"><NomadLogo /></div>
       <header className="flex items-center gap-3">
         <div className="flex items-center gap-1 flex-1 justify-between bg-surface shadow-[inset_0_0_0_2px_#2C2870] desk:flex-none desk:justify-start desk:bg-transparent desk:shadow-none desk:mr-auto desk:-ml-2">

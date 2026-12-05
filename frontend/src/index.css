@@ -109,6 +109,10 @@ input[type="range"]::-moz-range-track { height: 8px; background: var(--bg-elevat
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; background: var(--cyan); box-shadow: 3px 3px 0 0 var(--px-shadow); border: 0 }
 input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; background: var(--cyan); box-shadow: 3px 3px 0 0 var(--px-shadow); border: 0 }
 
+/* Pull-to-refresh: the page follows the finger, then snaps back in pixel steps. */
+.pull-shift { transform: translateY(var(--pull, 0px)) }
+html:not([data-pulling]) .pull-shift { transition: transform .2s steps(5) }
+
 /* Bottom sheet (phone): slides up in pixel steps. */
 .sheet { animation: sheet-up .22s steps(6) both }
 @keyframes sheet-up { from { transform: translateY(100%) } }

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import Sidebar, { PAGES, type Page } from './components/Sidebar'
 import TabBar from './components/TabBar'
+import PullRefresh from './components/PullRefresh'
 import { State } from './components/ui'
 import { getOverview, syncNow } from './lib/api'
 import { useData } from './lib/useData'
@@ -29,7 +30,7 @@ export default function App() {
   const { data, error, reload } = useData(() => getOverview(month), month)
   useEffect(() => { const f = () => { setPage(fromHash()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const weather = weatherOf(data, thisMonth)
-  // Phone tab bar's centre button: sync both banks, then remount the open page so every widget refetches.
+  // Phone pull-to-refresh on Pregled: sync both banks, then remount the page so every widget refetches.
   const [syncing, setSyncing] = useState(false)
   const [epoch, setEpoch] = useState(0)
   const [notice, setNotice] = useState('')
@@ -55,7 +56,8 @@ export default function App() {
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>
         : page === 'Calendar' ? <Calendar data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} />
         : <Overview data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} reload={reload} go={go} weather={weather} />}</Fragment>
-      <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} sync={sync} syncing={syncing} />
+      <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} />
+      {page === 'Overview' && <PullRefresh onRefresh={sync} busy={syncing} />}
       {notice && <p role="status" className="desk:hidden fade-in fixed inset-x-4 z-50 card !m-0 !py-3 text-[15px] text-center" style={{ bottom: 'calc(86px + env(safe-area-inset-bottom))' }}>{notice}</p>}
     </div>
   )
