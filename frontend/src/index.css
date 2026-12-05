@@ -38,12 +38,18 @@ h1 { line-height: 1.5 }
 
 /* Starfield and CRT scanlines: the arcade cabinet's screen. */
 .stars, .crt { position: fixed; inset: 0; pointer-events: none }
-.stars { z-index: 0; opacity: .75;
-  background-image: radial-gradient(#F4F1E8 1px, transparent 1.5px), radial-gradient(#2CE8F5 1px, transparent 1.5px), radial-gradient(#FFD23F 1px, transparent 1.5px);
-  background-size: 140px 140px, 220px 220px, 310px 310px; background-position: 0 0, 60px 90px, 150px 40px;
-  animation: stars 120s steps(240) infinite }
-@keyframes stars { to { background-position: 0 1400px, 60px 1190px, 150px 970px } }
-.crt { z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px); mix-blend-mode: multiply }
+/* Stars drift by transform (GPU layer, no repaint). Each layer moves a whole number of its tiles, so the loop is seamless;
+   the far layer stays still for parallax. Multiplying by 7% black looks the same as 7% black, so the CRT needs no blend mode. */
+.stars { z-index: 0; opacity: .75; overflow: hidden;
+  background-image: radial-gradient(#FFD23F 1px, transparent 1.5px); background-size: 310px 310px; background-position: 150px 40px }
+.stars::before, .stars::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; will-change: transform }
+.stars::before { top: -1400px; background-image: radial-gradient(#F4F1E8 1px, transparent 1.5px); background-size: 140px 140px;
+  animation: stars-near 120s steps(240) infinite }
+.stars::after { top: -1320px; background-image: radial-gradient(#2CE8F5 1px, transparent 1.5px); background-size: 220px 220px; background-position: 60px 90px;
+  animation: stars-mid 120s steps(240) infinite }
+@keyframes stars-near { to { transform: translateY(1400px) } }
+@keyframes stars-mid { to { transform: translateY(1320px) } }
+.crt { z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px); transform: translateZ(0) }
 .blink { animation: blink 1s steps(2) infinite }
 @keyframes blink { 50% { opacity: 0 } }
 .grow-bar { transition: width .6s steps(12) }
@@ -52,7 +58,7 @@ h1 { line-height: 1.5 }
 @starting-style { .rise { transform: scaleX(0) } }
 .rise-y { transform-origin: bottom; transition: transform .45s steps(6) }
 @starting-style { .rise-y { transform: scaleY(0) } }
-@media (prefers-reduced-motion: reduce) { .stars, .blink { animation: none } .grow-bar, .rise, .rise-y { transition: none } }
+@media (prefers-reduced-motion: reduce) { .stars::before, .stars::after, .blink { animation: none } .grow-bar, .rise, .rise-y { transition: none } }
 
 /* Segmented meters: blocks with a 2px gap, like a game HUD. */
 .blocks-x { background-image: repeating-linear-gradient(90deg, currentColor 0 10px, transparent 10px 12px) }

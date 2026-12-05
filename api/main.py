@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from core import adjustments, analytics, cleaner, config, database, datamining, insights, scheduler
@@ -43,6 +44,7 @@ async def block_foreign_writes(request: Request, call_next):
 app.add_middleware(CORSMiddleware, allow_origins=sorted(ORIGINS), allow_methods=["*"], allow_headers=["*"])
 # Rejects requests addressed to any other host name (DNS rebinding); a server adds its Tailscale IP via BIND_HOST/ALLOWED_HOSTS.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*config.hosts(), "testserver"])
+app.add_middleware(GZipMiddleware, minimum_size=1024)   # the JS bundle and transaction lists shrink ~4x; matters over Tailscale
 
 
 @app.exception_handler(ValueError)
@@ -445,8 +447,17 @@ def api_not_found(rest: str):
 
 # --- built frontend (production mode): one process serves the API and the app ------------
 
+class ImmutableAssets(StaticFiles):
+    """Vite puts a content hash in every asset name, so the browser can keep them forever and never ask again."""
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 if (config.DIST / "assets").is_dir():
-    app.mount("/assets", StaticFiles(directory=config.DIST / "assets"), name="assets")
+    app.mount("/assets", ImmutableAssets(directory=config.DIST / "assets"), name="assets")
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
@@ -456,6 +467,7 @@ def spa(full_path: str):
         raise HTTPException(404, "frontend is not built: cd frontend && npm run build")
     file = (config.DIST / full_path).resolve()
     if full_path and file.is_file() and file.is_relative_to(config.DIST.resolve()):
-        return FileResponse(file)
+        # fonts and icons keep their names between versions: cache a week, then revalidate
+        return FileResponse(file, headers={"Cache-Control": "public, max-age=604800"})
     # every other path is a page of the app; no-cache so a home-screen app picks up new versions
     return FileResponse(index, headers={"Cache-Control": "no-cache"})
