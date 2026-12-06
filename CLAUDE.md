@@ -6,6 +6,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 
 - **Owner decisions override the original brief.** When in doubt, ask (one question at a time, with a visual preview where useful).
 - **Never commit or share** `.env`, `data/` (database, key, backups), `*.pem`, `*.db` or CSV exports; all are git-ignored and excluded from the Docker image. `.impeccable/review/` screenshots show real money data and are ignored too. The GitHub repo is public.
+- **Screenshots for the repo come only from demo data:** `scripts/seed_demo.py`, then a second server with `DATA_DIR=./demo` on another port. Only the default `./data` layout inherits the old `./finance.db` and `./private.pem`, so a demo or test data dir never gets the real key.
 - **Test against a copy** of `data/finance.db`, never the real one. Before any write to real data, back it up: `sqlite3 data/finance.db ".backup finance-backup-before-<what>.db"`. Tests are isolated by `tests/conftest.py` (temp data dir, no scheduler, no notifications).
 - **Anything that hides or deletes** must ask first, state the effect, keep the item visible with undo, and offer a way back. Store such flags reversibly, apart from source data.
 - **All UI text is Slovenian.** Money is formatted by `eur()` in `frontend/src/lib/api.ts` as `€1.234,56` (minus sign `−`).
@@ -23,7 +24,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 docker compose up -d --build                 # same in Docker (server mode: see deploy/DEPLOYMENT.md)
 .venv/bin/uvicorn api.main:app --reload     # API only, 127.0.0.1:8000
 cd frontend && npm run dev                   # app, localhost:5173 (proxies /api)
-.venv/bin/pytest -q                          # backend tests (122)
+.venv/bin/pytest -q                          # backend tests (125)
 cd frontend && npm run build                 # tsc + vite build
 .venv/bin/python -m ingestion.enable_banking connect nlb|revolut   # bank consent (prints a link)
 .venv/bin/python -m ingestion.enable_banking sync
@@ -51,7 +52,8 @@ Gotchas: `core/config.py` reads `.env` at import, so restart after changing it. 
 | `frontend/src/pages/` | Overview, Calendar, Transactions, Patterns, Subscriptions, Anomalies, Simulator, SyncRules |
 | `frontend/src/components/` | Sidebar (≥768 px), TabBar + Sheet (phones), BillList, DailyBars, MonthCalendar, MerchantTriage, PxSelect, TransactionDrawer, WidgetErrorBoundary, ui |
 | `frontend/src/lib/` | `api.ts` (types, calls, `eur`, `CATEGORIES`), `weather.ts` (month status), `categoryLook.ts` (icon + colour per category), `icons.tsx` (pixel icons), `useData`, `useWidth`, `colors` |
-| `scripts/` | `run_local.sh`, `generate_icons.py` (Pillow, home-screen icons from the logo grid) |
+| `scripts/` | `run_local.sh`, `seed_demo.py` (invented demo data → `./demo`, git-ignored), `generate_icons.py` (Pillow, home-screen icons from the logo grid) |
+| `docs/screenshots/` | README images, captured from the demo database only (never from real data) |
 | `deploy/DEPLOYMENT.md` | Localhost and Hetzner + Tailscale + iPhone setup |
 | `design-snapshots/money-weather/` | Previous design, restorable (see its `RESTORE.md`) |
 

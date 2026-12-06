@@ -1,116 +1,291 @@
-# NOMAD
+<p align="center">
+  <img src="frontend/public/icon-512.png" width="96" alt="NOMAD logo">
+</p>
 
-A private, local-only personal finance app for **NLB** and **Revolut** accounts. It syncs both banks through [Enable Banking](https://enablebanking.com) (PSD2), sorts payments with merchant rules, finds subscriptions, price rises and unusual spending, and tells you how much you can safely spend today.
+<h1 align="center">NOMAD</h1>
 
-Everything runs on your own computer, or on your own small server reachable only over Tailscale: a FastAPI + SQLite backend and a React frontend served by one process. There is no cloud and no AI at runtime; every number comes from plain, explainable math. The interface is in Slovenian. NOMAD can be added to an iPhone home screen as an app.
+<p align="center">
+  <b>A private personal finance app for NLB and Revolut that tells you, every morning, how much you can safely spend today.</b><br>
+  Runs on your own computer or your own server. No cloud, no ads, no AI guessing: every number comes from plain math you can check.
+</p>
 
-**Quick start:** `./scripts/run_local.sh` or `docker compose up -d --build`, then open http://localhost:8000. Server setup (Hetzner + Tailscale + iPhone): [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md).
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white">
+  <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-local%20only-FF8A1F">
+  <img alt="UI in Slovenian" src="https://img.shields.io/badge/UI-Slovenian-2CE8F5">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3DFF7A"></a>
+</p>
 
-## What it does
+<p align="center">
+  <img src="docs/screenshots/overview.png" alt="NOMAD overview: safe to spend today, this month's budget, the last 30 days and the month-end forecast" width="100%">
+</p>
 
-- **Pregled (Overview):** safe to spend today, how much of the monthly limit is left, the last 30 days, upcoming bills and top categories.
-- **Koledar:** the month as a calendar, with spending per day and bills ahead.
-- **Transakcije:** a searchable ledger. Change categories, save rules, split receipts across categories, and link Flik reimbursements to the expenses they paid back.
-- **Vzorci:** this month against your average month, plus spending by weekday.
-- **Naročnine:** detected subscriptions and price rises. Hide a false one with confirm and undo, and bring it back any time.
-- **Odstopanja:** unusual amounts, spending spikes and expensive first purchases.
-- **Simulator:** how much you would save in a year by cutting weekly spending per category.
-- **Sinhronizacija in pravila:** bank sync, CSV import, settings, sorting unreviewed payments by shop in one click, and merchant rules.
+> All screenshots use the made-up demo data from `scripts/seed_demo.py`. No real accounts are shown.
 
-## Requirements
+---
 
-- Python 3.11+
-- Node.js 20+
-- An Enable Banking application (restricted production mode is enough for your own accounts) and its RSA private key
+## Contents
 
-## Setup
+- [What NOMAD does](#what-nomad-does)
+- [On your phone](#on-your-phone)
+- [How it works](#how-it-works)
+- [Quick start: try it with demo data](#quick-start-try-it-with-demo-data)
+- [Use it with your own banks](#use-it-with-your-own-banks)
+- [Ways to run it](#ways-to-run-it)
+- [Configuration](#configuration)
+- [Privacy and security](#privacy-and-security)
+- [The math behind the numbers](#the-math-behind-the-numbers)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+---
+
+## What NOMAD does
+
+NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans up the merchant names, sorts every payment into your own categories and answers the questions you actually have about your money.
+
+| Screen | The question it answers |
+|---|---|
+| **Pregled** (Overview) | How much can I spend today without breaking my plan? How much of this month's limit is left? Where will the month end at this pace? |
+| **Koledar** (Calendar) | What did I spend each day, and which bills are still coming this month? |
+| **Transakcije** (Transactions) | Where did the money go? Search, re-categorise, save a rule, split a receipt or link a Flik payback. |
+| **Vzorci** (Patterns) | Is this month heavier than usual? Which weekdays cost the most? What kind of days do I have? |
+| **Naročnine** (Subscriptions) | What am I paying every month, and which subscription just got more expensive? |
+| **Odstopanja** (Anomalies) | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
+| **Simulator** | If I spent €10 a week less on food delivery, what would that save in a year? |
+| **Sinhronizacija in pravila** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions: a searchable list with categories"><br><sub><b>Transakcije:</b> every payment from both banks in one list, with own transfers between them recognised and left out of spending.</sub></td>
+    <td width="50%"><img src="docs/screenshots/anomalies.png" alt="An anomaly explained in plain language"><br><sub><b>Odstopanja:</b> each anomaly says why it is unusual, what it means for your month, and what you can do about it.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar with spending per day and upcoming bills"><br><sub><b>Koledar:</b> spending per day against your daily budget, with bills still to come.</sub></td>
+    <td width="50%"><img src="docs/screenshots/patterns.png" alt="This month against an average month, and spending by weekday"><br><sub><b>Vzorci:</b> this month against your average month, spending by weekday and your typical kinds of days.</sub></td>
+  </tr>
+</table>
+
+**Things it handles for you**
+
+- **Own transfers.** Moving €200 from NLB to Revolut is not spending. NOMAD pairs both sides and leaves them out.
+- **Subscriptions and price rises.** Found automatically from regular payments. A false one (say, a monthly cash withdrawal) can be hidden, with undo, and brought back any time.
+- **Split receipts.** One supermarket receipt can be split across categories.
+- **Flik paybacks.** When a friend pays you back, link it to the original expense and only your share counts.
+- **Bank consent.** Bank access lasts 180 days. NOMAD counts down and warns you two weeks before it runs out.
+- **Daily routine.** While it runs, NOMAD syncs both banks and makes a backup every morning at 07:00, and can send a short summary to your phone.
+
+## On your phone
+
+On a phone NOMAD becomes a proper app: a bottom tab bar, a day-by-day transaction feed, filter chips, bottom sheets and pull-to-refresh. Add it to the iPhone home screen and it opens full screen with its own icon. The desktop layout stays exactly as it is.
+
+<p align="center">
+  <img src="docs/screenshots/phone.png" alt="NOMAD on an iPhone: overview, transaction feed, transaction details and anomalies" width="100%">
+</p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    NLB[NLB] --> EB
+    REV[Revolut] --> EB
+    EB[Enable Banking<br/>PSD2 API] -->|daily sync| RAW[(raw_transactions<br/>exact bank data)]
+    CSV[CSV exports<br/>older history] --> RAW
+    RAW --> CLEAN[Clean names<br/>apply your rules<br/>pair own transfers]
+    CLEAN --> TX[(transactions)]
+    TX --> AN[Analytics<br/>safe to spend, subscriptions,<br/>anomalies, forecast]
+    AN --> UI[NOMAD app<br/>desktop and phone]
+```
+
+1. **Collect.** Bank data arrives through [Enable Banking](https://enablebanking.com), a licensed PSD2 provider, or from CSV exports for older history. Every row is stored exactly as the bank sent it.
+2. **Clean.** Merchant names are normalised and matched against your rules (`SPAR LJUBLJANA 123` becomes *Spar*, category *Trgovina / Vsakdan*). Transfers between your own accounts are paired. When you change a rule, the whole history is rebuilt from the raw data, and anything you edited by hand is kept.
+3. **Analyse.** Deterministic analytics compute what you see: safe to spend, subscriptions, anomalies and forecasts.
+4. **Show.** One small server process serves both the API and the app.
+
+**Built with:** Python, FastAPI, SQLite and NumPy on the backend; React, TypeScript, Vite and Tailwind on the frontend. Optional Docker image. The interface is in Slovenian.
+
+## Quick start: try it with demo data
+
+You can see NOMAD working in about two minutes, without a bank account. You need **Python 3.11+** and **Node.js 20+**.
 
 ```bash
 git clone https://github.com/zanstarasinic/nomad.git
 cd nomad
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+(cd frontend && npm install && npm run build)
 
-# Backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# Frontend
-cd frontend && npm install && cd ..
-
-# Configuration
-cp .env.example .env        # then fill in EB_APP_ID and EB_REDIRECT_URL
-# put the private key at ./data/private.pem (or point EB_PRIVATE_KEY_PATH at it)
+.venv/bin/python scripts/seed_demo.py          # four months of invented spending → ./demo/finance.db
+DATA_DIR=./demo AUTO_SYNC_ENABLED=false PORT=8010 .venv/bin/python -m api
 ```
 
-`data/finance.db` (SQLite) is created automatically on first start. An older `./finance.db` and `./private.pem` are copied into `./data` the first time.
+Open **http://localhost:8010**. The demo lives in its own `./demo` folder and never touches your real data. Delete the folder when you are done.
 
-## Connect your banks
+## Use it with your own banks
 
-Run once per bank. Each prints a link to the bank's login page; open it and approve access:
+### 1. Install
+
+```bash
+git clone https://github.com/zanstarasinic/nomad.git
+cd nomad
+cp .env.example .env
+./scripts/run_local.sh            # creates .venv, installs everything, builds the app, starts on http://localhost:8000
+```
+
+Prefer Docker? `docker compose up -d --build` does the same. On the first start NOMAD creates `./data/finance.db`.
+
+### 2. Get Enable Banking access
+
+1. Create an account at [enablebanking.com](https://enablebanking.com) and create an application. *Restricted production* mode is enough for your own accounts.
+2. Download the application's **private key** and save it as `./data/private.pem`.
+3. In `.env`, set `EB_APP_ID` and `EB_REDIRECT_URL` (the redirect URL you registered; production applications require `https`).
+
+### 3. Connect each bank
 
 ```bash
 .venv/bin/python -m ingestion.enable_banking connect nlb
 .venv/bin/python -m ingestion.enable_banking connect revolut
 ```
 
-After you log in, the bank redirects to `EB_REDIRECT_URL`. With an `http://localhost` redirect the command catches it by itself; with an `https` redirect (required in production) nothing is listening there, so copy the full URL from the browser's address bar and paste it into the terminal. The session is saved in `finance.db`. Bank access lasts up to 180 days; the sidebar counts down and you reconnect the same way.
+Each command prints a link to your bank's login page. Approve access there. The bank then redirects you to your redirect URL. With an `https` address nothing is listening there, which is fine: copy the full address from the browser bar and paste it into the terminal.
 
-Pull transactions:
-
-```bash
-.venv/bin/python -m ingestion.enable_banking sync   # or the Sinhroniziraj button in the app
-```
-
-Older history can be imported from CSV exports (Revolut statement CSV, NLB Klik CSV), either in the app under *Sinhronizacija in pravila → Uvoz CSV* or with:
+### 4. Load your transactions
 
 ```bash
-.venv/bin/python -m ingestion.csv_importer path/to/export.csv revolut   # or nlb
+.venv/bin/python -m ingestion.enable_banking sync
 ```
 
-## Run
-
-Everyday use, one process (builds the app the first time):
+Or press **Sinhroniziraj** in the app (on the phone: pull the overview down). Banks share only about 90 days of history, so import older months from CSV exports: in the app under *Sinhronizacija in pravila → Uvoz CSV*, or
 
 ```bash
-./scripts/run_local.sh                              # http://localhost:8000
+.venv/bin/python -m ingestion.csv_importer path/to/statement.csv revolut    # or: nlb
 ```
 
-While it runs, it syncs the banks and makes a backup every morning at 07:00 (`AUTO_SYNC_*` in `.env`). Backups go to `data/backups` (kept 14 days). You can also make one any time under *Sinhronizacija in pravila*.
+Importing the same period twice is safe: duplicates between CSV and bank data are recognised.
 
-Development, with instant reload, in two terminals:
+### 5. Make it yours
+
+- Set your **monthly spending limit**, **savings target** and alert thresholds under *Sinhronizacija in pravila → Nastavitve*.
+- Sort anything that landed in *Ostalo*: the pink badge on *Transakcije* counts them. Tick *Shrani pravilo* and future payments from that shop are sorted automatically.
+
+## Ways to run it
+
+| Mode | Command | Reachable from |
+|---|---|---|
+| **Everyday, on your computer** | `./scripts/run_local.sh` (add `--build` after pulling changes) | only that computer, http://localhost:8000 |
+| **Docker, on your computer** | `docker compose up -d --build` | only that computer, http://localhost:8000 |
+| **24/7 on a small server** | Docker on an EU VPS behind [Tailscale](https://tailscale.com) | only your own devices, including your iPhone |
+| **Development** | `.venv/bin/uvicorn api.main:app --reload` and `cd frontend && npm run dev` | http://localhost:5173 with instant reload |
+
+The server setup, step by step (Hetzner, Tailscale, firewall, iPhone home screen, morning notifications, backups and restore), is in **[deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)**.
+
+## Configuration
+
+Everything is set in `.env` (copy `.env.example`). Every value has a safe default; most people only fill in the three `EB_*` lines.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `EB_APP_ID` | – | Your Enable Banking application id |
+| `EB_PRIVATE_KEY_PATH` | `./data/private.pem` | The application's private key |
+| `EB_REDIRECT_URL` | `https://localhost:8080/callback` | Must match a redirect URL registered on the application |
+| `DATA_DIR` | `./data` | Database, key and backups |
+| `BIND_HOST` | `127.0.0.1` | Address NOMAD listens on. On a server: its Tailscale IP |
+| `PORT` | `8000` | Port |
+| `ALLOWED_HOSTS` | – | Extra host names, e.g. a Tailscale MagicDNS name |
+| `AUTO_SYNC_ENABLED` | `true` | Daily sync and backup while NOMAD runs |
+| `AUTO_SYNC_HOUR` / `AUTO_SYNC_MINUTE` | `7` / `0` | When the daily job runs |
+| `TZ` | `Europe/Ljubljana` | Time zone for the daily job |
+| `BACKUP_RETENTION_DAYS` | `14` | How long daily backups are kept (the newest is always kept) |
+| `NTFY_URL` | – | Optional [ntfy](https://ntfy.sh) topic for a morning summary on your phone |
+
+Restart NOMAD after changing `.env`.
+
+## Privacy and security
+
+- **Your data stays with you.** Transactions, balances and the bank key live in `./data` on your machine or your server. The only outside connections are Enable Banking (to read your accounts) and, if you set `NTFY_URL`, the notification server.
+- **Nothing private is committed.** `.env`, `data/`, `*.pem`, `*.db` and CSV files are git-ignored and never copied into the Docker image.
+- **No login, so it must not be public.** NOMAD answers only on `127.0.0.1`, or on a server only on its Tailscale address. It also rejects unknown host names and only accepts changes from its own pages. Never bind it to `0.0.0.0` on a public server: Docker's published ports bypass `ufw`.
+- **Back up somewhere else too.** Banks only share recent history, so old transactions cannot be downloaded again. NOMAD keeps daily backups in `data/backups`; copy them off the machine now and then.
+- **Notifications are readable by the ntfy server.** The morning summary contains your safe-to-spend amount and new anomalies. Use a long random topic or your own ntfy server.
+
+## The math behind the numbers
+
+NOMAD never guesses. Each figure is a rule you can read:
+
+| Figure | How it is calculated |
+|---|---|
+| **Varno za porabo danes** (safe to spend today) | (balances − bills still due this month − savings target) ÷ days left, including today |
+| **Monthly limit** | Counts *variable* spending only. Subscriptions and fixed payments are planned for separately. |
+| **Subscription** | At least 3 payments a month or a quarter apart (2 for yearly ones), and the last three differ by under 15 %. A price rise is a payment more than 1 % above the previous one. |
+| **Unusual amount** | Above the merchant's usual median + max(2 × IQR, €15), compared only with your earlier purchases there |
+| **Spending spike** | Many more purchases in a category this week than in a normal week |
+| **Quiet creep** | Last 4 weeks against all earlier weeks for a category, a one-sided Mann-Whitney U test. Flagged only if p < 0.05 **and** at least +€25 a month. |
+| **Month forecast** | 2,000 simulated rest-of-months, each day drawn from your own spending on the same weekday. Shows the likely range and the day you would pass the limit. *Kako je izračunano?* walks through it. |
+| **Kinds of days** | K-Means clustering of your days by spend, number of purchases, weekend and evening shopping |
+
+## Development
 
 ```bash
-.venv/bin/uvicorn api.main:app --reload            # API on http://127.0.0.1:8000
-cd frontend && npm run dev                          # app on http://localhost:5173
+.venv/bin/pytest -q                      # backend tests: ingestion, pairing, splits, analytics, API, packaging
+cd frontend && npm run build             # type check and production build
+.venv/bin/python scripts/seed_demo.py    # fresh demo database for trying UI changes
 ```
 
-## Tests
-
-```bash
-.venv/bin/pytest -q                 # backend: ingestion, pairing, splits, Flik, analytics, API
-cd frontend && npm run build        # type-check and production build
-```
-
-## Privacy
-
-`.env`, `data/`, `*.pem`, `*.db` and `*.csv` are git-ignored and are never put into the Docker image. NOMAD has no login: it answers only on `127.0.0.1`, or on a server only on its Tailscale address (`BIND_HOST`), and accepts changes only from its own pages. The optional morning summary (`NTFY_URL`) sends your safe-to-spend amount and anomalies through that ntfy server. Keep copies of `data/backups` somewhere else too: banks only share a limited period of past transactions, so older history cannot be re-downloaded.
-
-## Project layout
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
-api/main.py                 FastAPI endpoints, serves frontend/dist in production
-core/config.py              settings from .env, ./data folder, one-time move of old files
-core/scheduler.py           daily sync, backups, morning summary
-core/database.py            schema, categories, seed rules, settings
-core/records.py             parse bank API / CSV rows, de-duplicate
+api/main.py                 all /api endpoints; serves the built app in production
+core/config.py              settings from .env, the ./data folder, allowed hosts
+core/database.py            schema, categories, seed rules, default settings
+core/records.py             parse bank API and CSV rows, de-duplicate
 core/cleaner.py             merchant names, rules, transfer pairing, rebuild
 core/adjustments.py         receipt splits and Flik links
-core/analytics.py           subscriptions, burn rate, anomalies, safe-to-spend, simulator
+core/analytics.py           subscriptions, budgets, anomalies, safe to spend, simulator
+core/datamining.py          month forecast, category drift, behaviour chains, kinds of days
+core/insights.py            plain-language explanations for anomalies
+core/scheduler.py           daily sync, backups, morning summary
 ingestion/enable_banking.py Enable Banking client: connect and sync
 ingestion/csv_importer.py   Revolut and NLB CSV import
-frontend/                   React + Vite + TypeScript + Tailwind app
-scripts/                    run_local.sh, generate_icons.py
+frontend/                   React + TypeScript + Vite + Tailwind app (desktop and phone layouts)
+scripts/                    run_local.sh, seed_demo.py, generate_icons.py
 deploy/DEPLOYMENT.md        localhost and 24/7 server setup
-Dockerfile, docker-compose.yml
+docs/screenshots/           images used in this README (demo data)
 tests/                      pytest suite
-DESIGN.md                   current visual design
 ```
+</details>
+
+Design notes live in [DESIGN.md](DESIGN.md), product decisions in [PRODUCT.md](PRODUCT.md) and conventions for contributors in [CLAUDE.md](CLAUDE.md).
+
+## Troubleshooting
+
+<details>
+<summary><b>"NOMAD ni dosegljiv" in the browser</b></summary>
+
+The server is not running. Start it with `./scripts/run_local.sh` (or `docker compose up -d`) and reload the page.
+</details>
+
+<details>
+<summary><b>A bank sync fails</b></summary>
+
+Usually the 180-day consent has expired. The sidebar (on the phone: *Več*) shows the days left. Reconnect with `python -m ingestion.enable_banking connect nlb` or `revolut`, then sync again.
+</details>
+
+<details>
+<summary><b>A subscription is detected that isn't one</b></summary>
+
+In *Pregled → Prihaja*, press the eye icon next to it and confirm. It stops counting as a bill; past payments stay as they are. Hidden ones are listed under *Skrite naročnine* (on *Prihaja* and on *Naročnine*), where *Vrni med obveznosti* brings them back.
+</details>
+
+<details>
+<summary><b>Changes don't show up after updating</b></summary>
+
+Rebuild the app: `./scripts/run_local.sh --build`, or `docker compose up -d --build`. On the iPhone, close the home-screen app fully and open it again.
+</details>
+
+## License
+
+[MIT](LICENSE): use it, change it and share it freely. NOMAD is provided as is, without warranty; it is not financial advice, and you are responsible for your own bank credentials and data.

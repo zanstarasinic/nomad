@@ -207,3 +207,10 @@ def test_hashed_assets_are_cached_forever(tmp_path):
     with TestClient(app) as c:
         assert c.get("/assets/index-abc123.js").headers["cache-control"] == "public, max-age=31536000, immutable"
         assert c.get("/assets/missing.js").status_code == 404
+
+
+def test_other_data_dirs_never_inherit_the_legacy_key():
+    """A demo or test DATA_DIR must not pick up the real ./private.pem."""
+    config.LEGACY_KEY.write_text("REAL KEY")
+    database.connect().close()
+    assert config.DB_PATH.exists() and not (config.DATA_DIR / "private.pem").exists()

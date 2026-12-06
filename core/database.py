@@ -129,7 +129,9 @@ CREATE TABLE IF NOT EXISTS transaction_links (
 def connect(path=None) -> sqlite3.Connection:
     """Open the database, creating tables and seeds on first use."""
     if path is None:
-        config.migrate_legacy()
+        config.DB_PATH.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if config.DATA_DIR.resolve() == (config.ROOT / "data").resolve():   # only the standard layout inherits the old ./finance.db and ./private.pem
+            config.migrate_legacy()
         path = config.DB_PATH
     conn = sqlite3.connect(str(path), check_same_thread=False, timeout=5)
     conn.row_factory = sqlite3.Row

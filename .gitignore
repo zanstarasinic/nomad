@@ -17,3 +17,6 @@ dist/
 .impeccable/questions/
 .impeccable/*.json
 frontend/dist/
+
+# Made-up demo database (scripts/seed_demo.py)
+demo/
