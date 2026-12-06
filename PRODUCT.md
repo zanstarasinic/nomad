@@ -26,6 +26,8 @@ Opened on a desktop browser at localhost, sometimes checked on a phone-sized win
 ## Brand Commitments
 - All UI text in Slovenian.
 - Name NOMAD with its logo: broken ring plus a vertical accent bar.
+- Tagline: **Explore. Discover. Understand.** Line: *The journey through your data.*
+- Brand description: NOMAD explores the unknown, navigates through data and discovers patterns hidden beneath the surface. Voice: an explorer's curiosity, never hype; every discovery stays traceable to the owner's own numbers.
 
 ## Evidence on Hand
 Real bank data in `finance.db` (never commit or publish it). No testimonials, customers or external claims exist; none may be invented.

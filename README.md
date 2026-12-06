@@ -4,6 +4,13 @@
 
 <h1 align="center">NOMAD</h1>
 
+<h3 align="center">Explore. Discover. Understand.</h3>
+<p align="center"><i>The journey through your data.</i></p>
+
+<p align="center">
+  NOMAD explores the unknown, navigates through data and discovers patterns hidden beneath the surface.
+</p>
+
 <p align="center">
   <b>A private personal finance app for NLB and Revolut that tells you, every morning, how much you can safely spend today.</b><br>
   Runs on your own computer or your own server. No cloud, no ads, no AI guessing: every number comes from plain math you can check.
