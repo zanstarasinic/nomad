@@ -67,7 +67,7 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
     <main className="pull-shift relative z-[1] flex-1 min-w-0 px-4 pt-4 md:px-10 md:pt-8 pb-tab max-w-[1100px] mx-auto">
       <h1 className="sr-only">{t('Pregled', 'Overview')}</h1>
       {/* phone: app name on top; pull the page down to sync */}
-      <div className="desk:hidden mb-4"><NomadLogo /></div>
+      <div className="desk:hidden mb-4 flex justify-center"><NomadLogo /></div>
       <header className="flex items-center gap-3">
         <div className="flex items-center gap-1 flex-1 justify-between bg-surface shadow-[inset_0_0_0_2px_#2C2870] desk:flex-none desk:justify-start desk:bg-transparent desk:shadow-none desk:mr-auto desk:-ml-2">
           <button aria-label={t('Prejšnji mesec', 'Previous month')} className="p-3 desk:p-2 text-[#2CE8F5] hover:bg-[#221E5C]" onClick={() => setMonth(shift(month, -1))}><ChevronLeft size={24} /></button>

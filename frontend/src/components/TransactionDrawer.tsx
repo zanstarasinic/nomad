@@ -2,6 +2,7 @@ import { Plus, Trash2, X } from '../lib/icons'
 import PxSelect from './PxSelect'
 import { Tile } from './ui'
 import { txLook } from '../lib/categoryLook'
+import { useLeave } from '../lib/motion'
 import { catOptions, locale, t as tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -12,7 +13,8 @@ const tabName = (id: (typeof TABS)[number]) => id === TABS[0] ? tr('Kategorija i
 const toNumber = (s: string) => Number(s.trim().replace(',', '.'))
 const cents = (n: number) => Math.round(n * 100)
 
-export default function TransactionDrawer({ tx, close, changed, start = 0 }: { tx: Tx; close: () => void; changed: () => Promise<void>; start?: 0 | 1 | 2 }) {
+export default function TransactionDrawer({ tx, close: closeNow, changed, start = 0 }: { tx: Tx; close: () => void; changed: () => Promise<void>; start?: 0 | 1 | 2 }) {
+  const [leaving, close] = useLeave(closeNow)
   const [tab, setTab] = useState<(typeof TABS)[number]>(TABS[start])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,8 +32,8 @@ export default function TransactionDrawer({ tx, close, changed, start = 0 }: { t
   }
   const props = { tx, run, busy, close }
   return createPortal(<>
-    <div className="!mt-0 fade-in fixed inset-0 bg-[#050414]/70 z-[60]" onClick={close} />
-    <aside role="dialog" aria-label={tx.merchant_clean} className="!mt-0 sheet md:animate-none fixed z-[61] inset-x-0 bottom-0 max-h-[90dvh] shadow-[0_-4px_0_0_#4B45A8] md:inset-x-auto md:right-0 md:top-0 md:max-h-none md:h-screen md:w-[420px] md:shadow-[-4px_0_0_0_#4B45A8] bg-surface flex flex-col"
+    <div className={`!mt-0 ${leaving ? 'fade-out' : 'fade-in'} fixed inset-0 bg-[#050414]/70 z-[60]`} onClick={close} />
+    <aside role="dialog" aria-label={tx.merchant_clean} className={`!mt-0 drawer ${leaving ? 'sheet-out' : 'sheet'} fixed z-[61] inset-x-0 bottom-0 max-h-[90dvh] shadow-[0_-4px_0_0_#4B45A8] md:inset-x-auto md:right-0 md:top-0 md:max-h-none md:h-screen md:w-[420px] md:shadow-[-4px_0_0_0_#4B45A8] bg-surface flex flex-col`}
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="relative p-5 pt-6 flex flex-col items-center text-center desk:flex-row desk:items-start desk:text-left gap-3">
         <span className="desk:hidden"><Tile look={txLook(tx)} size={52} /></span>

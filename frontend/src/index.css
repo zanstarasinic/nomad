@@ -16,7 +16,7 @@
 /* Player status colours the HP bar: green when on plan, yellow when running ahead, magenta past the limit. */
 [data-weather="clear"] { --hp: #3DFF7A } [data-weather="mixed"] { --hp: #FFD23F } [data-weather="storm"] { --hp: #FF3DA8 }
 
-html { color-scheme: dark; accent-color: #2CE8F5; scrollbar-color: #4B45A8 #0B0A1F; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #0B0A1F }
+html { scrollbar-gutter: stable; color-scheme: dark; accent-color: #2CE8F5; scrollbar-color: #4B45A8 #0B0A1F; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #0B0A1F }
 ::-webkit-scrollbar { width: 12px; height: 12px; background: #0B0A1F }
 ::-webkit-scrollbar-thumb { background: #4B45A8; border: 3px solid #0B0A1F }
 ::selection { background: #FFD23F; color: #0B0A1F }
@@ -46,20 +46,22 @@ h1 { line-height: 1.5 }
 .stars { z-index: 0; opacity: .75; overflow: hidden;
   background-image: radial-gradient(#FFD23F 1px, transparent 1.5px); background-size: 310px 310px; background-position: 150px 40px }
 .stars::before, .stars::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; will-change: transform }
-.stars::before { top: -1400px; background-image: radial-gradient(#F4F1E8 1px, transparent 1.5px); background-size: 140px 140px;
-  animation: stars-near 120s steps(240) infinite }
-.stars::after { top: -1320px; background-image: radial-gradient(#2CE8F5 1px, transparent 1.5px); background-size: 220px 220px; background-position: 60px 90px;
-  animation: stars-mid 120s steps(240) infinite }
-@keyframes stars-near { to { transform: translateY(1400px) } }
-@keyframes stars-mid { to { transform: translateY(1320px) } }
+.stars::before { top: -140px; background-image: radial-gradient(#F4F1E8 1px, transparent 1.5px); background-size: 140px 140px;
+  animation: stars-near 12s linear infinite }
+.stars::after { top: -220px; background-image: radial-gradient(#2CE8F5 1px, transparent 1.5px); background-size: 220px 220px; background-position: 60px 90px;
+  animation: stars-mid 20s linear infinite }
+/* each layer drifts exactly one tile, then repeats: a seamless loop with small layers */
+@keyframes stars-near { to { transform: translateY(140px) } }
+@keyframes stars-mid { to { transform: translateY(220px) } }
 .crt { z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px); transform: translateZ(0) }
 .blink { animation: blink 1s steps(2) infinite }
 @keyframes blink { 50% { opacity: 0 } }
-.grow-bar { transition: width .6s steps(12) }
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1) }
+.grow-bar { transition: width .6s var(--ease-out) }
 @starting-style { .grow-bar { width: 0 } }
-.rise { transition: transform .5s steps(8) }
+.rise { transition: transform .5s var(--ease-out) }
 @starting-style { .rise { transform: scaleX(0) } }
-.rise-y { transform-origin: bottom; transition: transform .45s steps(6) }
+.rise-y { transform-origin: bottom; transition: transform .45s var(--ease-out) }
 @starting-style { .rise-y { transform: scaleY(0) } }
 @media (prefers-reduced-motion: reduce) { .stars::before, .stars::after, .blink { animation: none } .grow-bar, .rise, .rise-y { transition: none } }
 
@@ -86,7 +88,7 @@ h1 { line-height: 1.5 }
   .pb-tab { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
   @media (min-width: 768px) and (min-height: 540px) { .page, .pb-tab { padding-bottom: calc(40px + env(safe-area-inset-bottom)) } }
   .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-text-primary bg-elevated disabled:opacity-40; font-family: 'Press Start 2P', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0; border-radius: 0 !important;
-    box-shadow: 0 -3px 0 0 var(--border-control), 0 3px 0 0 var(--border-control), -3px 0 0 0 var(--border-control), 3px 0 0 0 var(--border-control), 5px 6px 0 0 var(--px-shadow); margin: 3px; transition: transform 60ms steps(1) }
+    box-shadow: 0 -3px 0 0 var(--border-control), 0 3px 0 0 var(--border-control), -3px 0 0 0 var(--border-control), 3px 0 0 0 var(--border-control), 5px 6px 0 0 var(--px-shadow); margin: 3px; transition: transform 80ms var(--ease-out) }
   .btn:hover:not(:disabled) { @apply bg-[#2E2878] }
   .btn:active:not(:disabled) { transform: translate(4px, 5px); box-shadow: 0 -3px 0 0 var(--border-control), 0 3px 0 0 var(--border-control), -3px 0 0 0 var(--border-control), 3px 0 0 0 var(--border-control) }
   .go { @apply !bg-[#2CE8F5] !text-[#0B0A1F]; --border-control: #9AF6FC }
@@ -111,11 +113,20 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; background: v
 
 /* Pull-to-refresh: the page follows the finger, then snaps back in pixel steps. */
 .pull-shift { transform: translateY(var(--pull, 0px)) }
-html:not([data-pulling]) .pull-shift { transition: transform .2s steps(5) }
+html:not([data-pulling]) .pull-shift { transition: transform .3s var(--ease-sheet) }
 
-/* Bottom sheet (phone): slides up in pixel steps. */
-.sheet { animation: sheet-up .22s steps(6) both }
+/* Sheets and popups: smooth in, smooth out (pixel shapes, fluid motion). The side panel on desktop slides from the right. */
+.sheet { animation: sheet-up .34s var(--ease-sheet) both; will-change: transform }
+.sheet-out { animation: sheet-down .2s cubic-bezier(.4, 0, 1, 1) both }
 @keyframes sheet-up { from { transform: translateY(100%) } }
-.fade-in { animation: fade-in .18s steps(4) both }
+@keyframes sheet-down { to { transform: translateY(100%) } }
+@media (min-width: 768px) {
+  .drawer.sheet { animation-name: drawer-in } .drawer.sheet-out { animation-name: drawer-out }
+}
+@keyframes drawer-in { from { transform: translateX(100%) } }
+@keyframes drawer-out { to { transform: translateX(100%) } }
+.fade-in { animation: fade-in .22s ease-out both }
+.fade-out { animation: fade-out .2s ease-in both }
 @keyframes fade-in { from { opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .sheet, .fade-in { animation: none } }
+@keyframes fade-out { to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-out, .fade-in, .fade-out { animation: none } }
