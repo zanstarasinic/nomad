@@ -114,7 +114,7 @@ def test_drift_flags_significant_creep_above_threshold(conn):
     assert r["category"] == "Hrana zunaj" and r["p_value"] < 0.05
     assert r["monthly_delta_eur"] == pytest.approx((20 - 11) * 4.333, abs=0.01)   # NLB starts Sep 9, so baseline weeks start Sep 14
     assert r["recent_monthly_avg"] > r["baseline_monthly_avg"]
-    assert r["reason_sl"].startswith("Trend navzgor: +€")
+    assert r["reason"].startswith("Trend navzgor: +€")
 
 
 def test_drift_ignores_creep_below_threshold(conn):
@@ -150,7 +150,7 @@ def test_sequential_pattern_support_confidence_lift(conn):
     rule = next(r for r in rules if r["antecedent"] == "CAT:Hrana zunaj" and r["consequent"] == "CAT:Oblačila")
     assert rule["support"] == 6 and rule["confidence"] == 1.0
     assert rule["lift"] == pytest.approx(24 / 6, abs=0.01)   # 6 of 24 events are followed by clothes
-    assert "v 100 % primerov sledi Oblačila" in rule["summary_sl"]
+    assert "v 100 % primerov sledi Oblačila" in rule["summary"]
     assert all(r["antecedent"] != r["consequent"] for r in rules)
     assert all(r["support"] >= 5 and r["confidence"] >= 0.5 and r["lift"] >= 1.8 for r in rules)
     assert len(rules) <= 5

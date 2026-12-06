@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import type { Account } from '../lib/api'
 import { ChevronRight, LayoutGrid, More } from '../lib/icons'
 import Sheet from './Sheet'
+import { LangSwitch } from './ui'
+import { t } from '../lib/i18n'
 import { Consent, items, LABEL, Version, type Page } from './Sidebar'
 
 /** Five equal tabs: the four places opened daily, everything else one tap away in "Več". Sync is pull-to-refresh on Pregled. */
 const MAIN: Page[] = ['Overview', 'Calendar', 'Transactions', 'Anomalies']
-const SHORT: Partial<Record<Page, string>> = { 'Sync & Rules': 'Sinhronizacija' }
+const short = (p: Page) => p === 'Sync & Rules' ? t('Sinhronizacija', 'Sync') : LABEL[p]
 const icon = (p: Page) => items.find(i => i[0] === p)![1]
 
 export default function TabBar({ accounts, page, go, unreviewed }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number }) {
@@ -27,24 +29,24 @@ export default function TabBar({ accounts, page, go, unreviewed }: { accounts: A
   const cell = 'relative w-full h-[60px] flex flex-col items-center justify-center gap-1.5 active:bg-[#1A1748]'
 
   return <>
-    <nav aria-label="Glavni meni" className="desk:hidden fixed inset-x-0 bottom-0 z-40 bg-sidebar shadow-[0_-4px_0_0_#2C2870]"
+    <nav aria-label={t('Glavni meni', 'Main menu')} className="desk:hidden fixed inset-x-0 bottom-0 z-40 bg-sidebar shadow-[0_-4px_0_0_#2C2870]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
       <ul className="grid grid-cols-5">
         {MAIN.map(p => <li key={p}>
           <button onClick={() => go(p)} aria-current={p === page ? 'page' : undefined}
-            aria-label={p === 'Transactions' && unreviewed ? `${LABEL[p]}, ${unreviewed} za pregled` : LABEL[p]} className={cell}>
+            aria-label={p === 'Transactions' && unreviewed ? `${LABEL[p]}, ${unreviewed} ${t('za pregled', 'to review')}` : LABEL[p]} className={cell}>
             {tab(p === page, icon(p), LABEL[p], p === 'Transactions' ? unreviewed : 0)}
           </button>
         </li>)}
         <li>
           <button onClick={() => setMore(true)} aria-haspopup="dialog" aria-expanded={more} aria-current={inMore ? 'page' : undefined} className={cell}>
-            {inMore ? tab(true, icon(page), SHORT[page] ?? LABEL[page]) : tab(false, More, 'Več')}
+            {inMore ? tab(true, icon(page), short(page)) : tab(false, More, t('Več', 'More'))}
           </button>
         </li>
       </ul>
     </nav>
 
-    {more && <Sheet label="Več" close={() => setMore(false)}>
+    {more && <Sheet label={t('Več', 'More')} close={() => setMore(false)}>
       <ul className="space-y-1">
         {rest.map(p => { const Icon = icon(p); return <li key={p}>
           <button onClick={() => { setMore(false); go(p) }} aria-current={p === page ? 'page' : undefined}
@@ -54,9 +56,10 @@ export default function TabBar({ accounts, page, go, unreviewed }: { accounts: A
         </li> })}
       </ul>
       <div className="mt-4 pt-4 border-t-2 border-[#221E5C] space-y-1.5">
-        <p className="text-[13px] text-text-secondary mb-1">Dostop do banke še</p>
+        <p className="text-[13px] text-text-secondary mb-1">{t('Dostop do banke še', 'Bank access left')}</p>
         <Consent accounts={accounts} />
       </div>
+      <div className="mt-4 pt-4 border-t-2 border-[#221E5C]"><LangSwitch /></div>
       <div className="mt-4 text-center"><Version /></div>
     </Sheet>}
   </>

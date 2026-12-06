@@ -3,7 +3,8 @@ import Sidebar, { PAGES, type Page } from './components/Sidebar'
 import TabBar from './components/TabBar'
 import PullRefresh from './components/PullRefresh'
 import { State } from './components/ui'
-import { getOverview, syncNow } from './lib/api'
+import { getOverview, getSettings, syncNow } from './lib/api'
+import { setLang, t } from './lib/i18n'
 import { useData } from './lib/useData'
 import { weatherOf } from './lib/weather'
 import Anomalies from './pages/Anomalies'
@@ -28,6 +29,8 @@ export default function App() {
   const [filter, setFilter] = useState<{ category?: string; month?: string }>({})
   const [month, setMonth] = useState(() => new URLSearchParams(location.search).get('month') ?? thisMonth)
   const { data, error, reload } = useData(() => getOverview(month), month)
+  // the saved language wins over this device's cached one (changed on another device, say)
+  useEffect(() => { getSettings().then(s => s.language && setLang(s.language)).catch(() => {}) }, [])
   useEffect(() => { const f = () => { setPage(fromHash()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const weather = weatherOf(data, thisMonth)
   // Phone pull-to-refresh on Pregled: sync both banks, then remount the page so every widget refetches.
@@ -39,7 +42,7 @@ export default function App() {
     try {
       const result = await syncNow()
       const failed = Object.entries(result).filter(([, r]) => r.status === 'error').map(([id]) => id === 'nlb_eur' ? 'NLB' : 'Revolut')
-      setNotice(failed.length ? `Sinhronizacija ${failed.join(' in ')} ni uspela.` : 'Sinhronizirano.')
+      setNotice(failed.length ? t(`Sinhronizacija ${failed.join(' in ')} ni uspela.`, `${failed.join(' and ')} sync failed.`) : t('Sinhronizirano.', 'Synced.'))
       await reload(); setEpoch(e => e + 1)
     } catch (e) { setNotice((e as Error).message) } finally { setSyncing(false) }
   }

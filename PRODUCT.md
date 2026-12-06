@@ -24,7 +24,7 @@ Opened on a desktop browser at localhost, sometimes checked on a phone-sized win
 - Hiding a subscription ("ni naročnina") is stored separately from transactions so it can always be undone.
 
 ## Brand Commitments
-- All UI text in Slovenian.
+- UI in Slovenian (default) and English, switchable; stored data and categories stay Slovenian, only labels change.
 - Name NOMAD with its logo: broken ring plus a vertical accent bar.
 - Tagline: **Explore. Discover. Understand.** Line: *The journey through your data.*
 - Brand description: NOMAD explores the unknown, navigates through data and discovers patterns hidden beneath the surface. Voice: an explorer's curiosity, never hype; every discovery stays traceable to the owner's own numbers.

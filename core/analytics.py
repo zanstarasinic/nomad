@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from statistics import mean, median, pstdev
 
+from core.i18n import cat as cat_label, eur, num, t as tr
 from core.database import P2P, get_setting
 
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -245,8 +246,8 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
             tau = mid + max(2.0 * (q3 - q1), 15.0)
             if tx["spend"] > tau:
                 add("merchant_outlier", tx["id"], tx, tx["category"], tx["effective_amount"],
-                    f"{tx['spend'] / mid:.1f}× nad tvojo mediano pri {tx['merchant_clean']}"
-                    f" (mediana €{mid:.2f})", tx["spend"] > 2 * tau,
+                    tr(f"{num(tx['spend'] / mid)}× nad tvojo mediano pri {tx['merchant_clean']} (mediana {eur(mid)})",
+                      f"{num(tx['spend'] / mid)}× your median at {tx['merchant_clean']} (median {eur(mid)})"), tx["spend"] > 2 * tau,
                     {"merchant_median": round(mid, 2), "merchant_q1": round(q1, 2), "merchant_q3": round(q3, 2),
                      "iqr_upper_bound": round(tau, 2)})
         past.append(tx["spend"])
@@ -277,7 +278,8 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
                     year, number, _ = week.isocalendar()
                     add("frequency_spike", f"{category}:{year}-W{number:02d}", last_tx, category,
                         -sum(s for _, s in items.values()),
-                        f"{count} nakupov v kategoriji {category} ta teden (običajno {usual:.0f}/teden)",
+                        tr(f"{count} nakupov v kategoriji {cat_label(category)} ta teden (običajno {usual:.0f}/teden)",
+                          f"{count} purchases in {cat_label(category)} this week (usually {usual:.0f}/week)"),
                         count > 2 * usual + 2, ids=list(items.keys()))
 
     threshold = get_setting(conn, "new_merchant_anomaly_threshold")
@@ -288,7 +290,7 @@ def detect_anomalies(conn, lookback_days: int = 60, today: date | None = None) -
         seen.add(tx["merchant_clean"])
         if tx["date"] >= since and tx["spend"] > threshold:
             add("new_merchant_high", tx["id"], tx, tx["category"], tx["effective_amount"],
-                f"Prvi nakup pri trgovcu {tx['merchant_clean']} nad €{threshold:.0f}",
+                tr(f"Prvi nakup pri trgovcu {tx['merchant_clean']} nad {eur(threshold, 0)}", f"First purchase at {tx['merchant_clean']} above {eur(threshold, 0)}"),
                 tx["spend"] > 3 * threshold)
     return sorted(found, key=lambda a: (a["timestamp"], a["id"]), reverse=True)
 
@@ -373,7 +375,7 @@ def get_cash_flow(conn, month_str: str) -> dict:
     nodes = [{"id": "income", "label": "Prihodki", "color": "#4ADE80"}]
     links = []
     if spent > income:
-        nodes.append({"id": "savings_in", "label": "Iz prihrankov", "color": "#64748B"})
+        nodes.append({"id": "savings_in", "label": tr("Iz prihrankov", "From savings"), "color": "#64748B"})
     sources = [("income", income)] + ([("savings_in", spent - income)] if spent > income else [])
 
     def flow(target, value):
@@ -384,7 +386,7 @@ def get_cash_flow(conn, month_str: str) -> dict:
                 links.append({"source": source, "target": target, "value": round(value * v / total, 2)})
 
     if fixed > 0:
-        nodes.append({"id": "fixed", "label": "Fiksne obveznosti", "color": "#A78BFA"})
+        nodes.append({"id": "fixed", "label": tr("Fiksne obveznosti", "Fixed bills"), "color": "#A78BFA"})
         flow("fixed", fixed)
     for category, value in sorted(variable.items(), key=lambda x: -x[1]):
         if value >= 0.5:

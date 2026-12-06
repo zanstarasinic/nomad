@@ -4,6 +4,8 @@
 
 <h1 align="center">NOMAD</h1>
 
+<p align="center"><b>English</b> · <a href="README.sl.md">Slovenščina</a></p>
+
 <h3 align="center">Explore. Discover. Understand.</h3>
 <p align="center"><i>The journey through your data.</i></p>
 
@@ -22,15 +24,15 @@
   <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white">
   <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-local%20only-FF8A1F">
-  <img alt="UI in Slovenian" src="https://img.shields.io/badge/UI-Slovenian-2CE8F5">
+  <img alt="Slovenian and English" src="https://img.shields.io/badge/UI-Slovenian%20%7C%20English-2CE8F5">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3DFF7A"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" alt="NOMAD overview: safe to spend today, this month's budget, the last 30 days and the month-end forecast" width="100%">
+  <img src="docs/screenshots/en/overview.png" alt="NOMAD overview: safe to spend today, this month's budget, the last 30 days and the month-end forecast" width="100%">
 </p>
 
-> All screenshots use the made-up demo data from `scripts/seed_demo.py`. No real accounts are shown.
+> All screenshots use the made-up demo data from `scripts/seed_demo.py`, shown in English. No real accounts are shown.
 
 ---
 
@@ -57,28 +59,29 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 
 | Screen | The question it answers |
 |---|---|
-| **Pregled** (Overview) | How much can I spend today without breaking my plan? How much of this month's limit is left? Where will the month end at this pace? |
-| **Koledar** (Calendar) | What did I spend each day, and which bills are still coming this month? |
-| **Transakcije** (Transactions) | Where did the money go? Search, re-categorise, save a rule, split a receipt or link a Flik payback. |
-| **Vzorci** (Patterns) | Is this month heavier than usual? Which weekdays cost the most? What kind of days do I have? |
-| **Naročnine** (Subscriptions) | What am I paying every month, and which subscription just got more expensive? |
-| **Odstopanja** (Anomalies) | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
+| **Overview** | How much can I spend today without breaking my plan? How much of this month's limit is left? Where will the month end at this pace? |
+| **Calendar** | What did I spend each day, and which bills are still coming this month? |
+| **Transactions** | Where did the money go? Search, re-categorise, save a rule, split a receipt or link a Flik payback. |
+| **Patterns** | Is this month heavier than usual? Which weekdays cost the most? What kind of days do I have? |
+| **Subscriptions** | What am I paying every month, and which subscription just got more expensive? |
+| **Anomalies** | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
 | **Simulator** | If I spent €10 a week less on food delivery, what would that save in a year? |
-| **Sinhronizacija in pravila** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
+| **Sync & rules** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions: a searchable list with categories"><br><sub><b>Transakcije:</b> every payment from both banks in one list, with own transfers between them recognised and left out of spending.</sub></td>
-    <td width="50%"><img src="docs/screenshots/anomalies.png" alt="An anomaly explained in plain language"><br><sub><b>Odstopanja:</b> each anomaly says why it is unusual, what it means for your month, and what you can do about it.</sub></td>
+    <td width="50%"><img src="docs/screenshots/en/transactions.png" alt="Transactions: a searchable list with categories"><br><sub><b>Transactions:</b> every payment from both banks in one list, with own transfers between them recognised and left out of spending.</sub></td>
+    <td width="50%"><img src="docs/screenshots/en/anomalies.png" alt="An anomaly explained in plain language"><br><sub><b>Anomalies:</b> each anomaly says why it is unusual, what it means for your month, and what you can do about it.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar with spending per day and upcoming bills"><br><sub><b>Koledar:</b> spending per day against your daily budget, with bills still to come.</sub></td>
-    <td width="50%"><img src="docs/screenshots/patterns.png" alt="This month against an average month, and spending by weekday"><br><sub><b>Vzorci:</b> this month against your average month, spending by weekday and your typical kinds of days.</sub></td>
+    <td width="50%"><img src="docs/screenshots/en/calendar.png" alt="Calendar with spending per day and upcoming bills"><br><sub><b>Calendar:</b> spending per day against your daily budget, with bills still to come.</sub></td>
+    <td width="50%"><img src="docs/screenshots/en/patterns.png" alt="This month against an average month, and spending by weekday"><br><sub><b>Patterns:</b> this month against your average month, spending by weekday and your typical kinds of days.</sub></td>
   </tr>
 </table>
 
 **Things it handles for you**
 
+- **Two languages.** Slovenian or English, switched with one tap; explanations, forecasts and the morning summary follow. Your categories and rules stay as they are.
 - **Own transfers.** Moving €200 from NLB to Revolut is not spending. NOMAD pairs both sides and leaves them out.
 - **Subscriptions and price rises.** Found automatically from regular payments. A false one (say, a monthly cash withdrawal) can be hidden, with undo, and brought back any time.
 - **Split receipts.** One supermarket receipt can be split across categories.
@@ -91,7 +94,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 On a phone NOMAD becomes a proper app: a bottom tab bar, a day-by-day transaction feed, filter chips, bottom sheets and pull-to-refresh. Add it to the iPhone home screen and it opens full screen with its own icon. The desktop layout stays exactly as it is.
 
 <p align="center">
-  <img src="docs/screenshots/phone.png" alt="NOMAD on an iPhone: overview, transaction feed, transaction details and anomalies" width="100%">
+  <img src="docs/screenshots/en/phone.png" alt="NOMAD on an iPhone: overview, transaction feed, transaction details and anomalies" width="100%">
 </p>
 
 ## How it works
@@ -109,11 +112,11 @@ flowchart LR
 ```
 
 1. **Collect.** Bank data arrives through [Enable Banking](https://enablebanking.com), a licensed PSD2 provider, or from CSV exports for older history. Every row is stored exactly as the bank sent it.
-2. **Clean.** Merchant names are normalised and matched against your rules (`SPAR LJUBLJANA 123` becomes *Spar*, category *Trgovina / Vsakdan*). Transfers between your own accounts are paired. When you change a rule, the whole history is rebuilt from the raw data, and anything you edited by hand is kept.
+2. **Clean.** Merchant names are normalised and matched against your rules (`SPAR LJUBLJANA 123` becomes *Spar*, category *Groceries / Everyday*). Transfers between your own accounts are paired. When you change a rule, the whole history is rebuilt from the raw data, and anything you edited by hand is kept.
 3. **Analyse.** Deterministic analytics compute what you see: safe to spend, subscriptions, anomalies and forecasts.
 4. **Show.** One small server process serves both the API and the app.
 
-**Built with:** Python, FastAPI, SQLite and NumPy on the backend; React, TypeScript, Vite and Tailwind on the frontend. Optional Docker image. The interface is in Slovenian.
+**Built with:** Python, FastAPI, SQLite and NumPy on the backend; React, TypeScript, Vite and Tailwind on the frontend. Optional Docker image. The interface is in Slovenian and English: switch with **SL / EN** in the sidebar, the phone's *More* sheet or the settings.
 
 ## Quick start: try it with demo data
 
@@ -165,7 +168,7 @@ Each command prints a link to your bank's login page. Approve access there. The 
 .venv/bin/python -m ingestion.enable_banking sync
 ```
 
-Or press **Sinhroniziraj** in the app (on the phone: pull the overview down). Banks share only about 90 days of history, so import older months from CSV exports: in the app under *Sinhronizacija in pravila → Uvoz CSV*, or
+Or press **Sync** in the app (on the phone: pull the overview down). Banks share only about 90 days of history, so import older months from CSV exports: in the app under *Sync & rules → CSV import*, or
 
 ```bash
 .venv/bin/python -m ingestion.csv_importer path/to/statement.csv revolut    # or: nlb
@@ -175,8 +178,8 @@ Importing the same period twice is safe: duplicates between CSV and bank data ar
 
 ### 5. Make it yours
 
-- Set your **monthly spending limit**, **savings target** and alert thresholds under *Sinhronizacija in pravila → Nastavitve*.
-- Sort anything that landed in *Ostalo*: the pink badge on *Transakcije* counts them. Tick *Shrani pravilo* and future payments from that shop are sorted automatically.
+- Set your **monthly spending limit**, **savings target** and alert thresholds under *Sync & rules → Settings*.
+- Sort anything that landed in *Other*: the pink badge on *Transactions* counts them. Tick *Save a rule* and future payments from that shop are sorted automatically.
 
 ## Ways to run it
 
@@ -224,13 +227,13 @@ NOMAD never guesses. Each figure is a rule you can read:
 
 | Figure | How it is calculated |
 |---|---|
-| **Varno za porabo danes** (safe to spend today) | (balances − bills still due this month − savings target) ÷ days left, including today |
+| **Safe to spend today** | (balances − bills still due this month − savings target) ÷ days left, including today |
 | **Monthly limit** | Counts *variable* spending only. Subscriptions and fixed payments are planned for separately. |
 | **Subscription** | At least 3 payments a month or a quarter apart (2 for yearly ones), and the last three differ by under 15 %. A price rise is a payment more than 1 % above the previous one. |
 | **Unusual amount** | Above the merchant's usual median + max(2 × IQR, €15), compared only with your earlier purchases there |
 | **Spending spike** | Many more purchases in a category this week than in a normal week |
 | **Quiet creep** | Last 4 weeks against all earlier weeks for a category, a one-sided Mann-Whitney U test. Flagged only if p < 0.05 **and** at least +€25 a month. |
-| **Month forecast** | 2,000 simulated rest-of-months, each day drawn from your own spending on the same weekday. Shows the likely range and the day you would pass the limit. *Kako je izračunano?* walks through it. |
+| **Month forecast** | 2,000 simulated rest-of-months, each day drawn from your own spending on the same weekday. Shows the likely range and the day you would pass the limit. *How is this calculated?* walks through it. |
 | **Kinds of days** | K-Means clustering of your days by spend, number of purchases, weekend and evening shopping |
 
 ## Development
@@ -254,13 +257,14 @@ core/adjustments.py         receipt splits and Flik links
 core/analytics.py           subscriptions, budgets, anomalies, safe to spend, simulator
 core/datamining.py          month forecast, category drift, behaviour chains, kinds of days
 core/insights.py            plain-language explanations for anomalies
+core/i18n.py                Slovenian and English for text the server writes
 core/scheduler.py           daily sync, backups, morning summary
 ingestion/enable_banking.py Enable Banking client: connect and sync
 ingestion/csv_importer.py   Revolut and NLB CSV import
 frontend/                   React + TypeScript + Vite + Tailwind app (desktop and phone layouts)
 scripts/                    run_local.sh, seed_demo.py, generate_icons.py
 deploy/DEPLOYMENT.md        localhost and 24/7 server setup
-docs/screenshots/           images used in this README (demo data)
+docs/screenshots/           README images (demo data), en/ and sl/
 tests/                      pytest suite
 ```
 </details>
@@ -270,7 +274,7 @@ Design notes live in [DESIGN.md](DESIGN.md), product decisions in [PRODUCT.md](P
 ## Troubleshooting
 
 <details>
-<summary><b>"NOMAD ni dosegljiv" in the browser</b></summary>
+<summary><b>"NOMAD is not reachable" in the browser</b></summary>
 
 The server is not running. Start it with `./scripts/run_local.sh` (or `docker compose up -d`) and reload the page.
 </details>
@@ -278,13 +282,13 @@ The server is not running. Start it with `./scripts/run_local.sh` (or `docker co
 <details>
 <summary><b>A bank sync fails</b></summary>
 
-Usually the 180-day consent has expired. The sidebar (on the phone: *Več*) shows the days left. Reconnect with `python -m ingestion.enable_banking connect nlb` or `revolut`, then sync again.
+Usually the 180-day consent has expired. The sidebar (on the phone: *More*) shows the days left. Reconnect with `python -m ingestion.enable_banking connect nlb` or `revolut`, then sync again.
 </details>
 
 <details>
 <summary><b>A subscription is detected that isn't one</b></summary>
 
-In *Pregled → Prihaja*, press the eye icon next to it and confirm. It stops counting as a bill; past payments stay as they are. Hidden ones are listed under *Skrite naročnine* (on *Prihaja* and on *Naročnine*), where *Vrni med obveznosti* brings them back.
+In *Overview → Coming up*, press the eye icon next to it and confirm. It stops counting as a bill; past payments stay as they are. Hidden ones are listed under *Hidden subscriptions* (on *Coming up* and on *Subscriptions*), where *Count as a bill again* brings them back.
 </details>
 
 <details>

@@ -17,10 +17,11 @@ import numpy as np
 
 from core.analytics import _paid_at, _parts, _variable, month_bounds
 from core.database import P2P, get_setting
-from core.insights import eur
+from core.i18n import cat as cat_label, eur, num, t as tr
 
 DAYS_SL = ["Ponedeljek", "Torek", "Sreda", "Četrtek", "Petek", "Sobota", "Nedelja"]
 DAYS_ON = ["v ponedeljek", "v torek", "v sredo", "v četrtek", "v petek", "v soboto", "v nedeljo"]
+DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WEEKS_PER_MONTH = 4.333
 EVENING_HOUR = 18
 BIG_PURCHASE = 35.0
@@ -189,8 +190,8 @@ def detect_category_drift(conn, min_monthly_eur: float | None = None, today: dat
                     "monthly_delta_eur": round(delta, 2), "pct_increase": pct, "p_value": round(p, 4),
                     "recent_weeks": [round(v, 2) for v in recent], "baseline_weeks": [round(v, 2) for v in base],
                     "recent_from": recent_w[0].isoformat(), "baseline_from": base_w[0].isoformat(),
-                    "reason_sl": f"Trend navzgor: +{eur(delta)} / mesec v zadnjih 4 tednih glede na izhodišče "
-                                 f"({eur(base_m, 0)} → {eur(recent_m, 0)} na mesec)."})
+                    "reason": tr(f"Trend navzgor: +{eur(delta)} / mesec v zadnjih 4 tednih glede na izhodišče ({eur(base_m, 0)} → {eur(recent_m, 0)} na mesec).",
+                                f"Trending up: +{eur(delta)} / month over the last 4 weeks compared with the baseline ({eur(base_m, 0)} → {eur(recent_m, 0)} a month).")})
     return sorted(out, key=lambda r: -r["monthly_delta_eur"])
 
 
@@ -199,12 +200,13 @@ def detect_category_drift(conn, min_monthly_eur: float | None = None, today: dat
 def _tag_label(tag: str) -> str:
     kind, value = tag.split(":", 1)
     if kind == "CAT":
-        return f"nakupu v kategoriji {value}"
+        return tr(f"nakupu v kategoriji {cat_label(value)}", f"a purchase in {cat_label(value)}")
     if kind == "DAY":
-        return f"nakupu {DAYS_ON[DAYS_SL.index(value)]}"
+        i = DAYS_SL.index(value)
+        return tr(f"nakupu {DAYS_ON[i]}", f"a purchase on {DAYS_EN[i]}")
     if kind == "TIME":
-        return f"večernem nakupu (po {EVENING_HOUR}. uri)"
-    return f"večjem nakupu (nad {eur(BIG_PURCHASE, 0)})"
+        return tr(f"večernem nakupu (po {EVENING_HOUR}. uri)", f"an evening purchase (after {EVENING_HOUR}:00)")
+    return tr(f"večjem nakupu (nad {eur(BIG_PURCHASE, 0)})", f"a bigger purchase (over {eur(BIG_PURCHASE, 0)})")
 
 
 def _events(conn, start=None, end=None):
@@ -272,8 +274,8 @@ def mine_sequential_patterns(conn, min_support: int = 5, min_confidence: float =
                 continue
             rules.append({"antecedent": a_tag, "consequent": b_tag, "support": support, "antecedent_count": len(idx),
                           "confidence": round(conf, 3), "lift": round(lift, 2),
-                          "summary_sl": f"Po {_tag_label(a_tag)} v 48 urah v {conf * 100:.0f} % primerov sledi {b_tag[4:]} "
-                                        f"({f'{lift:.1f}'.replace('.', ',')}× pogosteje kot običajno)."})
+                          "summary": tr(f"Po {_tag_label(a_tag)} v 48 urah v {conf * 100:.0f} % primerov sledi {cat_label(b_tag[4:])} ({num(lift)}× pogosteje kot običajno).",
+                                       f"After {_tag_label(a_tag)}, {cat_label(b_tag[4:])} follows within 48 hours in {conf * 100:.0f}% of cases ({num(lift)}× more often than usual).")})
     rules.sort(key=lambda r: (-r["lift"] * r["confidence"], -r["support"], r["antecedent"], r["consequent"]))
     return rules[:top]
 
@@ -282,7 +284,7 @@ def mine_sequential_patterns(conn, min_support: int = 5, min_confidence: float =
 
 # Weekend is a yes/no flag; at full weight it splits days by weekday alone, so it counts half.
 FEATURE_WEIGHTS = np.array([1.0, 1.0, 0.5, 1.0])   # log spend, purchases, weekend, evening purchases
-ARCHETYPES = [("Miren dan", "#3DFF7A"), ("Rutinski nabavni dan", "#2CE8F5"), ("Intenziven / vikend dan", "#B98CFF")]
+ARCHETYPES = [(("Miren dan", "Quiet day"), "#3DFF7A"), (("Rutinski nabavni dan", "Routine shopping day"), "#2CE8F5"), (("Intenziven / vikend dan", "Busy / weekend day"), "#B98CFF")]
 
 
 def _kmeans(x: np.ndarray, k: int, seed: int, iters: int = 100) -> np.ndarray:
@@ -329,7 +331,8 @@ def cluster_behavioral_days(conn, k: int = 3, seed: int = 42, today: date | None
     cur = [i for i, d in enumerate(days) if d >= month_start]
     out = []
     for rank, c in enumerate(order):
-        name, color = ARCHETYPES[rank] if rank < len(ARCHETYPES) else (f"Skupina {rank + 1}", "#F4F1E8")
+        (sl, en), color = ARCHETYPES[rank] if rank < len(ARCHETYPES) else ((f"Skupina {rank + 1}", f"Group {rank + 1}"), "#F4F1E8")
+        name = tr(sl, en)
         members = labels == c
         hist_n = sum(1 for i in hist if members[i])
         share = hist_n / len(hist) if hist else 0.0

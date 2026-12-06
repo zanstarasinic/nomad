@@ -517,7 +517,7 @@ def test_merchant_outlier(conn):
     assert kinds(conn, "merchant_outlier") == []
     add(conn, "2026-11-25", -60, "Bar")
     a, = kinds(conn, "merchant_outlier")
-    assert a["reason"] == "6.0× nad tvojo mediano pri Bar (mediana €10.00)" and a["amount"] == -60
+    assert a["reason"] == "6,0× nad tvojo mediano pri Bar (mediana €10,00)" and a["amount"] == -60
 
 
 def test_outlier_needs_four_earlier_purchases(conn):

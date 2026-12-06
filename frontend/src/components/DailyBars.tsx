@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { locale, t } from '../lib/i18n'
 import { eur, type Tx } from '../lib/api'
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -21,20 +22,20 @@ export default function DailyBars({ list }: { list: Tx[]; sky?: boolean }) {
   }, [list])
   const todayKey = days[days.length - 1].key
   const hit = days.find(x => x.key === on)
-  const name = (d: Date) => d.toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' })
+  const name = (d: Date) => d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const move = (by: number) => { const i = days.findIndex(x => x.key === (on ?? todayKey)); setOn(days[Math.max(0, Math.min(days.length - 1, i + by))].key) }
   const rows = (v: number) => v <= 0 ? 0 : Math.max(1, Math.round(v / max * ROWS))
   const avgRow = Math.round(avg / max * ROWS)
 
   return <section className="card h-full" aria-labelledby="days-title">
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-      <h2 id="days-title">Zadnjih 30 dni</h2>
-      <p className="text-[15px] text-text-secondary">povprečno <span className="num text-[#FFD23F]">{eur(avg, 0)}</span> na dan</p>
+      <h2 id="days-title">{t('Zadnjih 30 dni', 'Last 30 days')}</h2>
+      <p className="text-[15px] text-text-secondary">{t('povprečno', 'average')} <span className="num text-[#FFD23F]">{eur(avg, 0)}</span> {t('na dan', 'a day')}</p>
     </div>
     <p className="text-[15px] text-text-secondary mt-2 h-6" aria-live="polite">
-      {hit ? <><span className="capitalize">{name(hit.d)}</span> · <span className="num text-text-primary">{eur(hit.v)}</span></> : <>Pokaži ali tapni dan <span className="blink">▮</span></>}
+      {hit ? <><span className="capitalize">{name(hit.d)}</span> · <span className="num text-text-primary">{eur(hit.v)}</span></> : <>{t('Pokaži ali tapni dan', 'Point at or tap a day')} <span className="blink">▮</span></>}
     </p>
-    <div className="relative mt-4 outline-none" role="group" tabIndex={0} aria-label="Poraba po dnevih, zadnjih 30 dni. Puščici levo in desno premikata dan."
+    <div className="relative mt-4 outline-none" role="group" tabIndex={0} aria-label={t('Poraba po dnevih, zadnjih 30 dni. Puščici levo in desno premikata dan.', 'Spending per day, last 30 days. Left and right arrows move the day.')}
       onMouseLeave={() => setOn(null)} onBlur={() => setOn(null)}
       onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowRight' ? 1 : -1) } }}>
       <div className="absolute left-0 right-0 h-0 border-t-2 border-dotted border-[#FFD23F] pointer-events-none z-[1]" style={{ bottom: 22 + avgRow * BLOCK - 1 }} aria-hidden="true" />
@@ -49,7 +50,7 @@ export default function DailyBars({ list }: { list: Tx[]; sky?: boolean }) {
       </div>
       <div className="flex gap-[3px] sm:gap-1 mt-2 h-4" aria-hidden="true">
         {days.map(x => <span key={x.key} className={`flex-1 text-center text-[12px] whitespace-nowrap overflow-visible ${x.key === todayKey ? 'text-[#FFD23F]' : 'text-text-secondary'}`}>
-          {x.key === todayKey ? 'danes' : x.d.getDay() === 1 && days.indexOf(x) < days.length - 3 ? `${x.d.getDate()}.` : ''}</span>)}
+          {x.key === todayKey ? t('danes', 'today') : x.d.getDay() === 1 && days.indexOf(x) < days.length - 3 ? t(`${x.d.getDate()}.`, `${x.d.getDate()}`) : ''}</span>)}
       </div>
     </div>
   </section>

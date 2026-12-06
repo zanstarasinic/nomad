@@ -214,3 +214,19 @@ def test_other_data_dirs_never_inherit_the_legacy_key():
     config.LEGACY_KEY.write_text("REAL KEY")
     database.connect().close()
     assert config.DB_PATH.exists() and not (config.DATA_DIR / "private.pem").exists()
+
+
+def test_summary_in_english():
+    from core import i18n
+    conn = database.connect()
+    for i in range(6):
+        add(conn, f"2026-11-{2 + i:02d}", -10, merchant="Spar", category="Trgovina / Vsakdan")
+    add(conn, "2026-12-02", -90, merchant="Spar", category="Trgovina / Vsakdan")
+    conn.commit()
+    i18n.set_lang("en")
+    try:
+        title, body = scheduler.build_summary(conn, {"nlb_eur": {"status": "error"}}, today=date(2026, 12, 3), remember=False)
+    finally:
+        i18n.set_lang("sl")
+    assert title == "NOMAD 3 Dec" and body.startswith("Safe to spend today: ")
+    assert "new anomal" in body and "Spar €90.00" in body and "NLB sync failed." in body

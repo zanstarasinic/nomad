@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from core import adjustments, analytics, cleaner, config, database, datamining, insights, scheduler
+from core import adjustments, analytics, cleaner, config, database, datamining, i18n, insights, scheduler
 from ingestion import csv_importer, enable_banking
 
 ORIGINS = config.origins()
@@ -38,6 +38,21 @@ async def block_foreign_writes(request: Request, call_next):
     origin = request.headers.get("origin")
     if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in ORIGINS:
         return JSONResponse({"detail": "origin not allowed"}, 403)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def language(request: Request, call_next):
+    # Text the server writes (explanations, summaries) follows the app's language: the page says which one it shows,
+    # anything else (curl, an old page) gets the saved setting.
+    wanted = request.headers.get("x-nomad-lang")
+    if wanted not in i18n.LANGS and request.url.path.startswith("/api/"):
+        conn = database.connect()
+        try:
+            wanted = scheduler.get_text(conn, "language", "sl")
+        finally:
+            conn.close()
+    i18n.set_lang(wanted)
     return await call_next(request)
 
 
@@ -97,7 +112,8 @@ def transaction_json(conn, rows):
 
 
 def get_settings_dict(conn):
-    return {k: database.get_setting(conn, k) for k in database.DEFAULT_SETTINGS}
+    return {**{k: database.get_setting(conn, k) for k in database.DEFAULT_SETTINGS},
+            "language": scheduler.get_text(conn, "language", "sl")}
 
 
 @app.get("/api/overview")
@@ -389,6 +405,7 @@ class Settings(BaseModel):
     monthly_savings_target: float | None = Field(None, ge=0, allow_inf_nan=False)
     new_merchant_anomaly_threshold: float | None = Field(None, ge=0, allow_inf_nan=False)
     category_drift_min_eur: float | None = Field(None, ge=0, allow_inf_nan=False)
+    language: Literal["sl", "en"] | None = None
 
 
 @app.get("/api/settings")

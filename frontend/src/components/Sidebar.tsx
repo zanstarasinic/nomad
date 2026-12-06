@@ -2,6 +2,8 @@ import { Activity, AlertTriangle, ArrowLeftRight, CalendarDays, LayoutGrid, Pane
 import { useState } from 'react'
 import type { Account } from '../lib/api'
 import NomadLogo from './NomadLogo'
+import { LangSwitch } from './ui'
+import { t } from '../lib/i18n'
 
 export const items = [
   ['Overview', LayoutGrid], ['Calendar', CalendarDays], ['Transactions', ArrowLeftRight], ['Patterns', Activity], ['Subscriptions', Repeat],
@@ -10,10 +12,13 @@ export const items = [
 
 export type Page = (typeof items)[number][0]
 export const PAGES = items.map(i => i[0]) as Page[]
-export const LABEL: Record<Page, string> = {
-  Overview: 'Pregled', Calendar: 'Koledar', Transactions: 'Transakcije', Patterns: 'Vzorci', Subscriptions: 'Naročnine',
-  Anomalies: 'Odstopanja', Simulator: 'Simulator', 'Sync & Rules': 'Sinhronizacija in pravila',
+const NAMES: Record<Page, [string, string]> = {
+  Overview: ['Pregled', 'Overview'], Calendar: ['Koledar', 'Calendar'], Transactions: ['Transakcije', 'Transactions'], Patterns: ['Vzorci', 'Patterns'],
+  Subscriptions: ['Naročnine', 'Subscriptions'], Anomalies: ['Odstopanja', 'Anomalies'], Simulator: ['Simulator', 'Simulator'],
+  'Sync & Rules': ['Sinhronizacija in pravila', 'Sync & rules'],
 }
+/** Page names in the current language, read at render time (LABEL[page]). */
+export const LABEL = new Proxy({} as Record<Page, string>, { get: (_, p) => t(...NAMES[p as Page]) })
 
 export default function Sidebar({ accounts, page, go, unreviewed, review }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number; review: () => void }) {
   const [open, setOpen] = useState(() => window.innerWidth > 1024)
@@ -28,22 +33,23 @@ export default function Sidebar({ accounts, page, go, unreviewed, review }: { ac
               ? 'bg-[#2CE8F5] text-[#0B0A1F]' : 'text-[#A6A2D4] hover:bg-[#221E5C] hover:text-text-primary'}`}>
             <Icon size={18} strokeWidth={1.5} />{open && <span className="truncate">{LABEL[name]}</span>}
           </button>
-          {name === 'Transactions' && unreviewed > 0 && <button onClick={review} title={`${unreviewed} transakcij brez kategorije`} aria-label={`Razvrsti ${unreviewed} transakcij`}
+          {name === 'Transactions' && unreviewed > 0 && <button onClick={review} title={t(`${unreviewed} transakcij brez kategorije`, `${unreviewed} transactions without a category`)} aria-label={t(`Razvrsti ${unreviewed} transakcij`, `Sort ${unreviewed} transactions`)}
             className={`num absolute top-1/2 -translate-y-1/2 rounded-full font-medium ${open
               ? 'right-6 h-5 px-1.5 px text-[9px] leading-5 bg-[#FF3DA8] text-[#0B0A1F] hover:bg-[#FF77C2]'
               : 'right-3 top-2 translate-y-0 w-2 h-2 bg-[#FF3DA8]'}`}>{open && unreviewed}</button>}
         </div>)}
       </nav>
       {open && <div className="px-5 py-3 border-t border-[#221E5C] space-y-1.5">
-        <p className="text-[11px] text-text-secondary mb-1">Dostop do banke še</p>
+        <p className="text-[11px] text-text-secondary mb-1">{t('Dostop do banke še', 'Bank access left')}</p>
         <Consent accounts={accounts} />
       </div>}
-      <button onClick={() => go('Sync & Rules')} aria-label="Nastavitve" title="Nastavitve"
+      {open && <div className="px-5 py-3 border-t border-[#221E5C]"><LangSwitch /></div>}
+      <button onClick={() => go('Sync & Rules')} aria-label={t('Nastavitve', 'Settings')} title={t('Nastavitve', 'Settings')}
         className={`h-11 border-t border-[#221E5C] flex items-center gap-3 text-sm text-text-secondary hover:text-text-primary ${open ? 'px-5' : 'justify-center'}`}>
-        <Settings2 size={18} strokeWidth={1.5} />{open && 'Nastavitve'}
+        <Settings2 size={18} strokeWidth={1.5} />{open && t('Nastavitve', 'Settings')}
       </button>
       <div className={`h-11 border-t border-[#221E5C] flex items-center ${open ? 'pl-5 pr-3 justify-between' : 'justify-center'}`}>
-        <button onClick={() => setOpen(!open)} aria-label="Skrij ali pokaži meni" className="p-1 -ml-1 text-text-secondary hover:text-text-primary">
+        <button onClick={() => setOpen(!open)} aria-label={t('Skrij ali pokaži meni', 'Show or hide the menu')} className="p-1 -ml-1 text-text-secondary hover:text-text-primary">
           <PanelLeft size={18} strokeWidth={1.5} />
         </button>
         {open && <Version />}
@@ -58,7 +64,8 @@ export function Consent({ accounts }: { accounts: Account[] }) {
     {accounts.map(a => {
           const days = a.consent_valid_until ? Math.ceil((Date.parse(a.consent_valid_until) - Date.now()) / 864e5) : null
           return <div key={a.id} className="flex justify-between text-xs text-text-secondary"
-            title={`${a.name}: dostop do banke ${days === null ? 'ni nastavljen' : days > 0 ? `poteče čez ${days} dni` : 'je potekel'}`}>
+            title={t(`${a.name}: dostop do banke ${days === null ? 'ni nastavljen' : days > 0 ? `poteče čez ${days} dni` : 'je potekel'}`,
+              `${a.name}: bank access ${days === null ? 'not set up' : days > 0 ? `expires in ${days} days` : 'has expired'}`)}>
             <span>{a.id === 'nlb_eur' ? 'NLB' : 'Revolut'}</span>
             <span className={`num ${days !== null && days < 14 ? 'text-[#FFD23F]' : ''}`}>{days === null ? '–' : `${Math.max(days, 0)} d`}</span>
           </div>
@@ -66,5 +73,5 @@ export function Consent({ accounts }: { accounts: Account[] }) {
   </>
 }
 
-export const Version = () => <span className="px text-[8px] text-text-secondary" title={__APP_COMMIT__ ? `Različica ${__APP_VERSION__}, commit ${__APP_COMMIT__}` : `Različica ${__APP_VERSION__}`}>
+export const Version = () => <span className="px text-[8px] text-text-secondary" title={`${t('Različica', 'Version')} ${__APP_VERSION__}${__APP_COMMIT__ ? `, commit ${__APP_COMMIT__}` : ''}`}>
   v{__APP_VERSION__.replace(/\.0$/, '')}{__APP_COMMIT__ && <span className="text-[#4B45A8]"> · {__APP_COMMIT__}</span>}</span>

@@ -155,3 +155,20 @@ def test_datamining_endpoints(client, data):
     assert r["common_start_date"] == "2026-11-03"
     assert client.put("/api/settings", json={"category_drift_min_eur": 40}).json()["category_drift_min_eur"] == 40
     assert client.put("/api/settings", json={"category_drift_min_eur": -5}).status_code == 422
+
+
+def test_language_setting_and_english_explanations(client):
+    assert client.get("/api/settings").json()["language"] == "sl"
+    assert client.put("/api/settings", json={"language": "en"}).json()["language"] == "en"
+    assert client.put("/api/settings", json={"language": "de"}).status_code == 422
+    assert client.get("/api/settings").json()["monthly_variable_target"] == 450.0   # numbers untouched
+
+
+def test_text_follows_the_requested_language():
+    from core import i18n
+    i18n.set_lang("en")
+    try:
+        assert i18n.eur(-1234.5) == "−€1,234.50" and i18n.cat("Hrana zunaj") == "Eating out" and i18n.t("Pregled", "Overview") == "Overview"
+    finally:
+        i18n.set_lang("sl")
+    assert i18n.eur(-1234.5) == "−€1.234,50" and i18n.cat("Hrana zunaj") == "Hrana zunaj"

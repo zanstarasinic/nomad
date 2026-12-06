@@ -13,8 +13,8 @@ import requests
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from core import analytics, config, database
-from core.insights import eur
+from core import analytics, config, database, i18n
+from core.i18n import MONTHS_EN, eur, t
 
 log = logging.getLogger("nomad.scheduler")
 _scheduler: BackgroundScheduler | None = None
@@ -88,38 +88,43 @@ def _plural(n: int, one: str, two: str, few: str, many: str) -> str:
 
 
 def build_summary(conn, sync_result: dict | None = None, today: date | None = None, remember: bool = True) -> tuple[str, str]:
-    """Title and body in Slovenian. Only things that are new since the last summary are listed."""
+    """Title and body in the app's language. Only things that are new since the last summary are listed."""
     today = today or date.today()
-    lines = [f"Varno za porabo danes: {eur(analytics.get_safe_to_spend(conn, today)['daily_safe_to_spend'])}"]
+    safe = eur(analytics.get_safe_to_spend(conn, today)['daily_safe_to_spend'])
+    lines = [t(f"Varno za porabo danes: {safe}", f"Safe to spend today: {safe}")]
 
     seen = set(json.loads(get_text(conn, "notified_anomalies", "[]")))
     ack = set(json.loads(get_text(conn, "acknowledged_anomalies", "[]")))
     current = analytics.detect_anomalies(conn, today=today)
     new = [a for a in current if a["id"] not in seen and a["id"] not in ack]
     n = len(new)
-    head = f"{n} {_plural(n, 'novo odstopanje', 'novi odstopanji', 'nova odstopanja', 'novih odstopanj')}"
+    head = t(f"{n} {_plural(n, 'novo odstopanje', 'novi odstopanji', 'nova odstopanja', 'novih odstopanj')}",
+             f"{n} new {'anomaly' if n == 1 else 'anomalies'}")
     lines.append(head + (": " + ", ".join(f"{a['merchant_clean']} {eur(abs(a['amount']))}" for a in new[:3]) + (" …" if n > 3 else "") if n else ""))
 
     hikes_seen = set(json.loads(get_text(conn, "notified_hikes", "[]")))
     hikes = [s for s in analytics.detect_subscriptions(conn, today) if s["price_hike"]]
     for s in hikes:
         if f"{s['merchant_clean']}|{s['latest_amount']}" not in hikes_seen:
-            lines.append(f"Dražja naročnina: {s['merchant_clean']} {eur(s['latest_amount'])} (+{eur(s['hike_delta_eur'])})")
+            what = f"{s['merchant_clean']} {eur(s['latest_amount'])} (+{eur(s['hike_delta_eur'])})"
+            lines.append(t(f"Dražja naročnina: {what}", f"Price rise: {what}"))
 
     for r in conn.execute("SELECT name, source, consent_valid_until FROM accounts WHERE consent_valid_until IS NOT NULL"):
         left = (date.fromisoformat(r["consent_valid_until"][:10]) - today).days
         if left < 14:
             bank = "NLB" if r["source"] == "nlb" else "Revolut"
-            lines.append(f"Dostop do banke {bank} {'je potekel' if left < 0 else f'poteče čez {left} dni'}. Obnovi ga v NOMAD.")
+            lines.append(t(f"Dostop do banke {bank} {'je potekel' if left < 0 else f'poteče čez {left} dni'}. Obnovi ga v NOMAD.",
+                           f"{bank} access {'has expired' if left < 0 else f'expires in {left} days'}. Renew it in NOMAD."))
 
     for account, r in (sync_result or {}).items():
         if isinstance(r, dict) and r.get("status") == "error":
-            lines.append(f"Sinhronizacija {'NLB' if account.startswith('nlb') else 'Revolut'} ni uspela.")
+            bank = 'NLB' if account.startswith('nlb') else 'Revolut'
+            lines.append(t(f"Sinhronizacija {bank} ni uspela.", f"{bank} sync failed."))
 
     if remember:
         set_text(conn, "notified_anomalies", json.dumps(sorted(seen | {a["id"] for a in current})))
         set_text(conn, "notified_hikes", json.dumps(sorted(hikes_seen | {f"{s['merchant_clean']}|{s['latest_amount']}" for s in hikes})))
-    return f"NOMAD {today.day}. {today.month}.", "\n".join(lines)
+    return t(f"NOMAD {today.day}. {today.month}.", f"NOMAD {today.day} {MONTHS_EN[today.month - 1]}"), "\n".join(lines)
 
 
 def notify(title: str, body: str, url: str | None = None) -> bool:
@@ -139,6 +144,7 @@ def daily_job() -> dict:
 
     report: dict = {}
     conn = database.connect()
+    i18n.set_lang(get_text(conn, "language", "sl"))   # the summary and any generated text follow the app's language
     try:
         with database.write_lock:
             try:

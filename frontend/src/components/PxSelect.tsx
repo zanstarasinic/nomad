@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronsUpDown } from '../lib/icons'
+import { t } from '../lib/i18n'
 
 export type Option = string | { value: string; label: string; disabled?: boolean }
 const norm = (o: Option) => typeof o === 'string' ? { value: o, label: o, disabled: false } : { disabled: false, ...o }
@@ -9,7 +10,7 @@ const norm = (o: Option) => typeof o === 'string' ? { value: o, label: o, disabl
  * Pixel dropdown that replaces the native <select>, whose macOS menu cannot be styled.
  * Button + listbox (ARIA), keyboard: arrows, Home/End, Enter/Space, Escape, type to jump.
  */
-export default function PxSelect({ value, onChange, options, placeholder = 'Izberi', className = '', ...aria }: {
+export default function PxSelect({ value, onChange, options, placeholder, className = '', ...aria }: {
   value: string; onChange: (v: string) => void; options: Option[]; placeholder?: string; className?: string; 'aria-label'?: string
 }) {
   const items = options.map(norm)
@@ -64,7 +65,7 @@ export default function PxSelect({ value, onChange, options, placeholder = 'Izbe
     <button ref={btn} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} {...aria}
       onClick={() => open ? setOpen(false) : show()} onKeyDown={key}
       className={`field inline-flex items-center justify-between gap-3 text-left ${open ? '!border-[#2CE8F5]' : ''} ${className}`}>
-      <span className={`truncate ${current ? '' : 'text-text-secondary'}`}>{current?.label ?? placeholder}</span>
+      <span className={`truncate ${current ? '' : 'text-text-secondary'}`}>{current?.label ?? placeholder ?? t('Izberi', 'Choose')}</span>
       <ChevronsUpDown size={16} className="text-[#2CE8F5]" />
     </button>
     {open && createPortal(<ul ref={list} id={id} role="listbox" tabIndex={-1} aria-label={aria['aria-label']} aria-activedescendant={`${id}-${active}`}

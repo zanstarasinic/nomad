@@ -7,9 +7,10 @@ import { Days, State, Tile, Title } from '../components/ui'
 import { ackAnomaly, eur, getAnomalies, getMining, getTransactions, linkFlik, unlink, type Anomaly, type InsightAction, type Tx } from '../lib/api'
 import { AlertTriangle, Check, ChevronRight, Undo2 } from '../lib/icons'
 import { useData } from '../lib/useData'
+import { locale, plural, t } from '../lib/i18n'
 
-const NAMES: Record<string, string> = { merchant_outlier: 'Nenavaden znesek', frequency_spike: 'Veliko nakupov', new_merchant_high: 'Nov trgovec' }
-const date = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00').toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })
+const typeName = (k: string) => k === 'merchant_outlier' ? t('Nenavaden znesek', 'Unusual amount') : k === 'frequency_spike' ? t('Veliko nakupov', 'Many purchases') : t('Nov trgovec', 'New merchant')
+const date = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
 
 export default function Anomalies({ go }: { go: (page: 'Transactions', filter: { category?: string; month?: string }) => void }) {
   const [days, setDays] = useState(60)
@@ -28,7 +29,8 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
   }
   const ack = (a: Anomaly, ok: boolean) => act(async () => {
     await ackAnomaly(a.id, ok)
-    return ok ? { text: `»${a.explain?.headline ?? a.merchant_clean}« je označeno kot v redu.`, undo: async () => { await ackAnomaly(a.id, false) } } : { text: 'Spet je med odstopanji za pregled.' }
+    const name = a.explain?.headline ?? a.merchant_clean
+    return ok ? { text: t(`»${name}« je označeno kot v redu.`, `"${name}" is marked as fine.`), undo: async () => { await ackAnomaly(a.id, false) } } : { text: t('Spet je med odstopanji za pregled.', 'It is back among the anomalies to review.') }
   })
   async function openTx(a: Anomaly | null, id: number, start: 0 | 1 | 2) {
     const code = a && a.transaction_id === id ? a.tx_code : undefined
@@ -41,20 +43,20 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
     if (action.type === 'link_flik') return act(async () => {
       const tx = await linkFlik(action.transaction_id, action.other_id, action.amount)
       const link = tx.links.find(l => l.other_id === action.other_id)
-      return { text: `Povezano: ${eur(action.amount)} se odšteje od nakupa, zdaj šteje ${eur(-tx.effective_amount)}.`, undo: link ? async () => { await unlink(link.id) } : undefined }
+      return { text: t(`Povezano: ${eur(action.amount)} se odšteje od nakupa, zdaj šteje ${eur(-tx.effective_amount)}.`, `Linked: ${eur(action.amount)} comes off the purchase, which now counts as ${eur(-tx.effective_amount)}.`), undo: link ? async () => { await unlink(link.id) } : undefined }
     })
     return openTx(a, action.transaction_id, action.type === 'split' ? 1 : 0)
   }
 
   return <main className="page">
-    <Title name="Odstopanja"><Days value={days} set={setDays} options={[30, 60, 90, 180]} /></Title>
+    <Title name={t('Odstopanja', 'Anomalies')}><Days value={days} set={setDays} options={[30, 60, 90, 180]} /></Title>
     {error || !data ? <State error={error} retry={reload} /> : <div className="max-w-[860px] space-y-6">
       <p className="text-[15px] desk:text-[17px] text-text-secondary -mt-2">
-        {todo.length ? <><span className="num text-[#FFD23F]">{todo.length}</span> {todo.length === 1 ? 'stvar' : todo.length === 2 ? 'stvari' : 'stvari'} za pregled. Klikni vrstico in izveš, zakaj je nenavadna, kaj pomeni zate in kaj lahko narediš.</> : 'Nič nenavadnega za pregled. Vse je v redu.'}
+        {todo.length ? <><span className="num text-[#FFD23F]">{todo.length}</span> {plural(todo.length, ['stvar', 'stvari', 'stvari', 'stvari'], ['thing', 'things'])} {t('za pregled. Klikni vrstico in izveš, zakaj je nenavadna, kaj pomeni zate in kaj lahko narediš.', 'to review. Open a row to see why it is unusual, what it means for you and what you can do.')}</> : t('Nič nenavadnega za pregled. Vse je v redu.', 'Nothing unusual to review. All good.')}
       </p>
       {news && <div role="status" className="card !py-4 flex flex-wrap items-center gap-3">
         <Check size={18} className="text-[#3DFF7A]" /><span className="mr-auto">{news.text}</span>
-        {news.undo && <button className="btn" disabled={busy} onClick={() => { const u = news.undo!; setNews(null); void act(async () => { await u(); return { text: 'Razveljavljeno.' } }) }}><Undo2 size={14} />Razveljavi</button>}
+        {news.undo && <button className="btn" disabled={busy} onClick={() => { const u = news.undo!; setNews(null); void act(async () => { await u(); return { text: t('Razveljavljeno.', 'Undone.') } }) }}><Undo2 size={14} />{t('Razveljavi', 'Undo')}</button>}
       </div>}
 
       <ul className="space-y-3 desk:space-y-6">
@@ -65,14 +67,14 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
               <AlertTriangle size={22} className={`hidden desk:block ${a.severity === 'high' ? 'text-[#FF3DA8]' : 'text-[#FF8A1F]'}`} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] sm:text-[17px] font-semibold line-clamp-2 desk:truncate">{e?.headline ?? a.merchant_clean}</span>
-                <span className="block text-[14px] text-text-secondary mt-0.5">{NAMES[a.anomaly_type]} · {date(a.timestamp)}<span className="num sm:hidden text-[#FF8A1F] whitespace-nowrap"> · {eur(a.amount)}</span></span>
+                <span className="block text-[14px] text-text-secondary mt-0.5">{typeName(a.anomaly_type)} · {date(a.timestamp)}<span className="num sm:hidden text-[#FF8A1F] whitespace-nowrap"> · {eur(a.amount)}</span></span>
               </span>
               <span className="num hidden sm:inline text-[17px] text-[#FF8A1F] whitespace-nowrap">{eur(a.amount)}</span>
               <ChevronRight size={20} className={`text-[#2CE8F5] transition-transform ${on ? 'rotate-90' : ''}`} />
             </button>
             {on && e && <div className="px-5 sm:px-6 pb-6 space-y-6 border-t-2 border-[#221E5C] pt-5">
               <section>
-                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Zakaj je nenavadno</h3>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">{t('Zakaj je nenavadno', 'Why it is unusual')}</h3>
                 <div className="space-y-1.5 text-[16px]">{e.why.map((w, i) => <p key={i} className={i ? 'text-text-secondary' : ''}>{w}</p>)}</div>
                 {e.chart && <div className="mt-4"><InsightChart chart={e.chart} /></div>}
                 {e.items.length > 0 && <ul className="mt-4 divide-y divide-[#221E5C] text-[15px]">
@@ -80,20 +82,20 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
                 </ul>}
               </section>
               {e.impact.length > 0 && <section>
-                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Kaj to pomeni zate</h3>
-                <ul className="space-y-1.5 text-[16px]">{e.impact.map((t, i) => <li key={i} className="flex gap-2.5"><span className="text-[#FFD23F]">▸</span><span>{t}</span></li>)}</ul>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">{t('Kaj to pomeni zate', 'What it means for you')}</h3>
+                <ul className="space-y-1.5 text-[16px]">{e.impact.map((line, i) => <li key={i} className="flex gap-2.5"><span className="text-[#FFD23F]">▸</span><span>{line}</span></li>)}</ul>
               </section>}
               {e.reasons.length > 0 && <section>
-                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">Mogoče</h3>
+                <h3 className="px text-[10px] text-[#2CE8F5] uppercase mb-3">{t('Mogoče', 'Maybe')}</h3>
                 <ul className="space-y-3">{e.reasons.map((r, i) => <li key={i} className="bg-[#0B0A1F] p-4 flex flex-wrap items-center gap-3 shadow-[inset_0_0_0_2px_#221E5C]">
                   <span className="text-[15px] mr-auto min-w-[220px] flex-1">{r.text}</span>
                   {r.action && <button className="btn" disabled={busy} onClick={() => run(a, r.action!)}>{r.action.label}</button>}
                 </li>)}</ul>
               </section>}
               <div className="flex flex-wrap gap-3 pt-1">
-                {a.transaction_id != null && <button className="btn" onClick={() => openTx(a, a.transaction_id!, 0)}>Odpri transakcijo</button>}
-                <button className="btn go" disabled={busy} onClick={() => ack(a, true)} title="Umakne ga s seznama za pregled; kadarkoli ga vrneš">
-                  <Check size={14} />To je v redu</button>
+                {a.transaction_id != null && <button className="btn" onClick={() => openTx(a, a.transaction_id!, 0)}>{t('Odpri transakcijo', 'Open transaction')}</button>}
+                <button className="btn go" disabled={busy} onClick={() => ack(a, true)} title={t('Umakne ga s seznama za pregled; kadarkoli ga vrneš', 'Takes it off the review list; bring it back any time')}>
+                  <Check size={14} />{t('To je v redu', "It's fine")}</button>
               </div>
             </div>}
           </li> })}
@@ -104,14 +106,14 @@ export default function Anomalies({ go }: { go: (page: 'Transactions', filter: {
 
       {done.length > 0 && <section className="card">
         <button className="w-full flex items-center justify-between text-left" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-          <h2>Pregledano ({done.length})</h2><ChevronRight size={18} className={`text-[#2CE8F5] transition-transform ${showDone ? 'rotate-90' : ''}`} />
+          <h2>{t('Pregledano', 'Reviewed')} ({done.length})</h2><ChevronRight size={18} className={`text-[#2CE8F5] transition-transform ${showDone ? 'rotate-90' : ''}`} />
         </button>
         {showDone && <>
-          <p className="text-[14px] text-text-secondary mt-3">Označena so kot v redu. »Vrni« jih spet doda med odstopanja za pregled.</p>
+          <p className="text-[14px] text-text-secondary mt-3">{t('Označena so kot v redu. »Vrni« jih spet doda med odstopanja za pregled.', 'Marked as fine. "Bring back" puts them back on the review list.')}</p>
           <ul className="mt-3 divide-y divide-[#221E5C]">{done.map(a => <li key={a.id} className="flex items-center gap-3 py-2.5 text-[15px]">
             <span className="min-w-0 mr-auto truncate">{a.explain?.headline ?? a.merchant_clean} <span className="text-text-secondary">· {date(a.timestamp)}</span></span>
             <span className="num text-text-secondary">{eur(a.amount)}</span>
-            <button className="btn" disabled={busy} onClick={() => ack(a, false)}>Vrni</button>
+            <button className="btn" disabled={busy} onClick={() => ack(a, false)}>{t('Vrni', 'Bring back')}</button>
           </li>)}</ul>
         </>}
       </section>}

@@ -1,4 +1,11 @@
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { useLang } from './lib/i18n'
 import './index.css'
-createRoot(document.getElementById('root')!).render(<App />)
+
+/** A language change remounts the app: every text re-renders and server-written text is fetched again. */
+function Root() {
+  const lang = useLang()
+  return <App key={lang} />
+}
+createRoot(document.getElementById('root')!).render(<Root />)

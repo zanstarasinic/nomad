@@ -1,3 +1,4 @@
+import { lang, locale, t, type Lang } from './i18n'
 export interface Split { amount: number; category: string; note?: string | null }
 export interface TxLink { id: number; linked_amount: number; other_id: number; tx_code: string; merchant_clean: string; timestamp: string }
 export interface Tx {
@@ -18,7 +19,7 @@ export interface Subscription {
 export interface Subs { subscriptions: Subscription[]; annualized_total: number; monthly_total: number; price_hikes: Subscription[]; hidden: Subscription[] }
 export interface Simulation { baseline_weekly: Record<string, number>; weekly_saved: number; monthly_saved: number; six_month_saved: number; twelve_month_saved: number }
 export interface Rule { id: number; pattern: string; is_regex: number; merchant_clean: string; category: string; is_fixed_default: number; priority: number }
-export interface Settings { monthly_variable_target: number; monthly_savings_target: number; new_merchant_anomaly_threshold: number; category_drift_min_eur: number }
+export interface Settings { monthly_variable_target: number; monthly_savings_target: number; new_merchant_anomaly_threshold: number; category_drift_min_eur: number; language?: Lang }
 export interface Forecast {
   month: string; today_day: number; days_in_month: number; monthly_variable_target: number; actual_mtd: number; history_days: number
   prob_within_target: number | null; projected_median_end: number | null; projected_p90_end: number | null
@@ -32,9 +33,9 @@ export interface Forecast {
 }
 export interface Drift {
   category: string; baseline_monthly_avg: number; recent_monthly_avg: number; monthly_delta_eur: number; pct_increase: number | null
-  p_value: number; reason_sl: string; recent_weeks: number[]; baseline_weeks: number[]; recent_from: string; baseline_from: string
+  p_value: number; reason: string; recent_weeks: number[]; baseline_weeks: number[]; recent_from: string; baseline_from: string
 }
-export interface SeqRule { antecedent: string; consequent: string; support: number; antecedent_count: number; confidence: number; lift: number; summary_sl: string }
+export interface SeqRule { antecedent: string; consequent: string; support: number; antecedent_count: number; confidence: number; lift: number; summary: string }
 export interface Archetype { label: string; color: string; days: number; avg_spend: number; avg_tx_count: number; weekend_share: number; historical_monthly_avg_days: number; expected_so_far: number; current_month_days: number }
 export interface Mining {
   common_start_date: string | null; category_drift_min_eur: number; category_drift: Drift[]; sequential_patterns: SeqRule[]
@@ -72,10 +73,12 @@ export type SyncResult = Record<string, { status?: string; error?: string }>
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let r: Response
-  try { r = await fetch('/api' + path, init) } catch { throw new Error('NOMAD ni dosegljiv. Ali strežnik teče?') }
+  // the server writes explanations and summaries in the language the page shows
+  const headers = new Headers(init?.headers); headers.set('X-Nomad-Lang', lang())
+  try { r = await fetch('/api' + path, { ...init, headers }) } catch { throw new Error(t('NOMAD ni dosegljiv. Ali strežnik teče?', 'NOMAD is not reachable. Is the server running?')) }
   if (!r.ok) {
     const body = await r.json().catch(() => null)
-    throw new Error(typeof body?.detail === 'string' ? body.detail : `Zahteva ni uspela (${r.status})`)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : t(`Zahteva ni uspela (${r.status})`, `Request failed (${r.status})`))
   }
   return r.json()
 }
@@ -116,18 +119,18 @@ export const hideSub = (merchant: string) => call<{ hidden: string[] }>('/subscr
 export const restoreSub = (merchant: string) => call<{ hidden: string[] }>('/subscriptions/restore', send('POST', { merchant_clean: merchant }))
 export const syncNow = () => call<SyncResult>('/sync', { method: 'POST' })
 
-/** Money as €1.234,56 (Slovenian digits, minus sign for outflows). */
+/** Money as €1.234,56 (Slovenian) or €1,234.56 (English), minus sign for outflows. */
 export function eur(v: number, decimals = 2) {
-  const n = Math.abs(v).toLocaleString('sl-SI', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: true })
+  const n = Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: true })
   return `${v < 0 ? '−' : ''}€${n}`
 }
-/** "čez 4 dni", "jutri", "danes" */
+/** "čez 4 dni" / "in 4 days", "jutri" / "tomorrow", "danes" / "today" */
 export function inDays(iso: string, from = new Date()) {
   const a = new Date(`${iso.slice(0, 10)}T12:00`), b = new Date(from); b.setHours(12, 0, 0, 0)
   const d = Math.round((a.getTime() - b.getTime()) / 864e5)
-  if (d === 0) return 'danes'
-  if (d === 1) return 'jutri'
-  if (d < 0) return `pred ${-d} ${-d === 1 ? 'dnevom' : 'dnevi'}`
-  return `čez ${d} dni`
+  if (d === 0) return t('danes', 'today')
+  if (d === 1) return t('jutri', 'tomorrow')
+  if (d < 0) return t(`pred ${-d} ${-d === 1 ? 'dnevom' : 'dnevi'}`, `${-d} ${-d === 1 ? 'day' : 'days'} ago`)
+  return t(`čez ${d} dni`, `in ${d} days`)
 }
-export const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })
+export const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })

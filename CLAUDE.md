@@ -9,7 +9,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 - **Screenshots for the repo come only from demo data:** `scripts/seed_demo.py`, then a second server with `DATA_DIR=./demo` on another port. Only the default `./data` layout inherits the old `./finance.db` and `./private.pem`, so a demo or test data dir never gets the real key.
 - **Test against a copy** of `data/finance.db`, never the real one. Before any write to real data, back it up: `sqlite3 data/finance.db ".backup finance-backup-before-<what>.db"`. Tests are isolated by `tests/conftest.py` (temp data dir, no scheduler, no notifications).
 - **Anything that hides or deletes** must ask first, state the effect, keep the item visible with undo, and offer a way back. Store such flags reversibly, apart from source data.
-- **All UI text is Slovenian.** Money is formatted by `eur()` in `frontend/src/lib/api.ts` as `€1.234,56` (minus sign `−`).
+- **The UI is Slovenian and English** (switch: sidebar footer, phone *Več* sheet, *Nastavitve*; saved as setting `language`). Every user-facing string carries both versions where it is used: `t('Pregled', 'Overview')` from `frontend/src/lib/i18n.ts`; server-written text uses `core/i18n.py` `t(sl, en)`. Never call `t()` in module-level constants (evaluated once). Categories are stored in Slovenian; show them through `catLabel()` / `cat()`. Money via `eur()`: `€1.234,56` in SL, `€1,234.56` in EN (minus sign `−`).
 - **Deterministic math only**; no AI or external calls at runtime besides Enable Banking and, only if `NTFY_URL` is set, the morning ntfy summary.
 - **No login**: safety comes from binding to `127.0.0.1` or a Tailscale IP (`BIND_HOST`), `TrustedHostMiddleware` and the write-origin check. Never suggest `0.0.0.0` on a server.
 
@@ -24,7 +24,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 docker compose up -d --build                 # same in Docker (server mode: see deploy/DEPLOYMENT.md)
 .venv/bin/uvicorn api.main:app --reload     # API only, 127.0.0.1:8000
 cd frontend && npm run dev                   # app, localhost:5173 (proxies /api)
-.venv/bin/pytest -q                          # backend tests (125)
+.venv/bin/pytest -q                          # backend tests (128)
 cd frontend && npm run build                 # tsc + vite build
 .venv/bin/python -m ingestion.enable_banking connect nlb|revolut   # bank consent (prints a link)
 .venv/bin/python -m ingestion.enable_banking sync
@@ -48,12 +48,14 @@ Gotchas: `core/config.py` reads `.env` at import, so restart after changing it. 
 | `core/datamining.py` | Monte Carlo month-end forecast, category drift (Mann-Whitney U), 48 h behaviour chains, day archetypes (K-Means); `common_start_date` alignment |
 | `ingestion/enable_banking.py` | JWT client, connect (consent), sync with pagination |
 | `ingestion/csv_importer.py` | Revolut and NLB Klik CSV import |
-| `api/main.py` | All endpoints under `/api/*` |
+| `api/main.py` | All endpoints under `/api/*`; a middleware sets the request language from `X-Nomad-Lang` (sent by the app) or the `language` setting |
+| `core/i18n.py` | Slovenian/English for server-written text: `t()`, `eur()`, `day()`, `cat()` (category labels), language in a context variable |
 | `frontend/src/pages/` | Overview, Calendar, Transactions, Patterns, Subscriptions, Anomalies, Simulator, SyncRules |
 | `frontend/src/components/` | Sidebar (≥768 px), TabBar + Sheet (phones), BillList, DailyBars, MonthCalendar, MerchantTriage, PxSelect, TransactionDrawer, WidgetErrorBoundary, ui |
 | `frontend/src/lib/` | `api.ts` (types, calls, `eur`, `CATEGORIES`), `weather.ts` (month status), `categoryLook.ts` (icon + colour per category), `icons.tsx` (pixel icons), `useData`, `useWidth`, `colors` |
 | `scripts/` | `run_local.sh`, `seed_demo.py` (invented demo data → `./demo`, git-ignored), `generate_icons.py` (Pillow, home-screen icons from the logo grid) |
-| `docs/screenshots/` | README images, captured from the demo database only (never from real data) |
+| `docs/screenshots/en/`, `sl/` | README images per language, captured from the demo database only (never from real data) |
+| `README.md`, `README.sl.md` | English and Slovenian READMEs; change both together |
 | `deploy/DEPLOYMENT.md` | Localhost and Hetzner + Tailscale + iPhone setup |
 | `design-snapshots/money-weather/` | Previous design, restorable (see its `RESTORE.md`) |
 

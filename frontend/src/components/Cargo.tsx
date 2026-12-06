@@ -1,3 +1,4 @@
+import { catLabel } from '../lib/i18n'
 import { eur } from '../lib/api'
 
 const BLUE = '#2CE8F5'
@@ -8,7 +9,7 @@ export default function Cargo({ items, scale, on, hover, pick }: { items: { name
     {items.map(i => {
       const row = 'w-full text-left grid grid-cols-[1fr_auto] sm:grid-cols-[160px_1fr_72px] items-center gap-x-4 gap-y-2 text-sm'
       const inside = <>
-        <span className="truncate" title={i.name}>{i.name}</span>
+        <span className="truncate" title={catLabel(i.name)}>{catLabel(i.name)}</span>
         <span className="order-last col-span-2 sm:order-none sm:col-span-1 block h-2.5"><span className="block h-full rounded-r-full" style={{ width: `${i.value / scale * 100}%`, minWidth: i.value > .5 ? 4 : 0, background: BLUE, opacity: on && on !== i.name ? .35 : 1 }} /></span>
         <span className="num text-right font-medium">{eur(i.value, 0)}</span>
       </>

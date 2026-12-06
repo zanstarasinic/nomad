@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from '../lib/icons'
+import { t } from '../lib/i18n'
 
 const TRIGGER = 70   // px of pull (after damping) that starts a sync
 
@@ -44,6 +45,6 @@ export default function PullRefresh({ onRefresh, busy }: { onRefresh: () => void
     <span className={`grid place-items-center w-11 h-11 bg-surface ${ready || busy ? 'text-[#2CE8F5]' : 'text-text-secondary'}`}
       style={{ boxShadow: `0 0 0 3px ${ready || busy ? '#2CE8F5' : '#4B45A8'}, 5px 6px 0 3px #050414` }}>
       <RefreshCw size={22} className={busy ? 'animate-spin' : ''} style={busy ? undefined : { transform: `rotate(${Math.round(pull * 3)}deg)` }} /></span>
-    <span className="text-[12px] text-text-secondary">{busy ? 'Sinhroniziram …' : ready ? 'Spusti za osvežitev' : 'Povleci za osvežitev'}</span>
+    <span className="text-[12px] text-text-secondary">{busy ? t('Sinhroniziram …', 'Syncing …') : ready ? t('Spusti za osvežitev', 'Release to refresh') : t('Povleci za osvežitev', 'Pull to refresh')}</span>
   </div>
 }
