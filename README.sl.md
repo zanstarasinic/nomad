@@ -64,6 +64,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 | **Transakcije** | Kam je šel denar? Iskanje, nova kategorija, shranjeno pravilo, razdeljen račun ali povezan Flik. |
 | **Vzorci** | Je ta mesec dražji od običajnega? Kateri dnevi v tednu so najdražji? Kakšne vrste dni imam? |
 | **Naročnine** | Kaj plačujem vsak mesec in katera naročnina se je pravkar podražila? |
+| **Proračuni** | Koliko mi še ostane od mesečne meje za hrano, dostavo ali stave in ali porabljam hitreje od plana? |
 | **Odstopanja** | Je kaj nenavadnega? Čuden znesek, val nakupov, drag prvi nakup pri novem trgovcu ali kategorija, ki tiho raste. |
 | **Simulator** | Če bi na teden porabil €10 manj za dostavo hrane, koliko bi prihranil v enem letu? |
 | **Sinhronizacija in pravila** | Sinhronizacija bank, uvoz CSV, varnostne kopije, nastavitve in pravila, ki razvrščajo plačila. |
@@ -84,6 +85,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 - **Dva jezika.** Slovenščina ali angleščina, preklop z enim dotikom; sledijo tudi razlage, napovedi in jutranji povzetek. Tvoje kategorije in pravila ostanejo, kot so.
 - **Lastni prenosi.** Prenos €200 z NLB na Revolut ni poraba. NOMAD poveže obe strani in ju izpusti.
 - **Naročnine in podražitve.** Najde jih samodejno iz rednih plačil. Napačno (npr. mesečni dvig gotovine) lahko skriješ, z možnostjo razveljavitve, in jo kadarkoli vrneš.
+- **Proračuni po kategorijah.** Mesečna meja za kategorijo s HP-vrstico in oznako, kje bi moral biti danes; predlogi iz zadnjih treh mesecev jo dodajo z enim dotikom. Odstranitev najprej vpraša in jo lahko razveljaviš; jutranji povzetek enkrat pove, ko kategorija preseže mejo.
 - **Razdeljeni računi.** En račun iz trgovine lahko razdeliš med več kategorij.
 - **Vračila prek Flika.** Ko ti prijatelj vrne denar, ga povežeš z originalnim stroškom in šteje le tvoj del.
 - **Soglasje banke.** Dostop do banke velja 180 dni. NOMAD odšteva dni in te opozori dva tedna pred iztekom.
@@ -255,7 +257,8 @@ core/database.py            shema, kategorije, začetna pravila, privzete nastav
 core/records.py             branje vrstic bančnega API in CSV, odstranjevanje dvojnikov
 core/cleaner.py             imena trgovcev, pravila, povezovanje prenosov, ponovna gradnja
 core/adjustments.py         razdeljeni računi in povezave Flik
-core/analytics.py           naročnine, proračuni, odstopanja, varno za porabo, simulator
+core/analytics.py           naročnine, odstopanja, varno za porabo, simulator
+core/budgets.py             mesečni proračuni po kategorijah, predlogi
 core/datamining.py          napoved meseca, lezenje kategorij, zaporedja, arhetipi dni
 core/insights.py            razlage odstopanj v preprostem jeziku
 core/i18n.py                slovenščina in angleščina za besedila, ki jih piše strežnik

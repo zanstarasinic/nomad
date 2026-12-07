@@ -5,10 +5,11 @@ import DailyBars from '../components/DailyBars'
 import ForecastCone from '../components/ForecastCone'
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
 import NomadLogo from '../components/NomadLogo'
-import { eur, getSubs, getTransactions, syncNow, type Overview as Data, type Tx } from '../lib/api'
+import { eur, getBudgets, getSubs, getTransactions, syncNow, type Overview as Data, type Tx } from '../lib/api'
 import { useData } from '../lib/useData'
 import type { Weather } from '../lib/weather'
 import { catLabel, locale, plural, t } from '../lib/i18n'
+import { BUDGET_COLOR } from '../lib/weather'
 
 export const shift = (m: string, by: number) => {
   const [y, mo] = m.split('-').map(Number)
@@ -28,6 +29,7 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
   const subs = useData(getSubs, 'subs')
   const recent = useData(() => getTransactions({}), 'all-tx')
   const txs = useData(() => getTransactions({ month: shown }).then(list => ({ month: shown, list })), shown)
+  const budgets = useData(() => getBudgets(shown).catch(() => null), 'budgets' + shown)
   const { safe_to_spend: safe, burn_rate: burn, monte_carlo: mc } = data
   const ready = txs.data?.month === shown
 
@@ -130,14 +132,15 @@ export default function Overview({ data, month, setMonth, thisMonth, reload, go,
           {txs.error ? <p role="alert" className="text-[#FFD23F]">{txs.error}</p>
             : !top.length ? <p className="text-text-secondary py-2">{ready ? t('Ta mesec še ni porabe.', 'No spending this month yet.') : t('Nalagam …', 'Loading …')}</p>
             : <ul className="-mx-2">
-              {top.map(c => <li key={c.name}>
-                <button onClick={() => go('Transactions', { category: c.name, month: shown })} aria-label={`${catLabel(c.name)}: ${eur(c.value)}. ${t('Odpri transakcije', 'Open transactions')}`}
+              {top.map(c => { const b = budgets.data?.month === shown ? budgets.data.budgets.find(x => x.category === c.name) : undefined
+                return <li key={c.name}>
+                <button onClick={() => go('Transactions', { category: c.name, month: shown })} aria-label={`${catLabel(c.name)}: ${eur(c.value)}${b ? ` / ${eur(b.limit, 0)}` : ''}. ${t('Odpri transakcije', 'Open transactions')}`}
                   className="group w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-2 py-2 text-left hover:bg-[#221E5C]">
                   <span className="truncate text-[17px]"><span className="text-[#FFD23F] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">▸ </span>{catLabel(c.name)}</span>
-                  <span className="num text-[17px] text-[#FFD23F]">{eur(c.value, 0)}</span>
+                  <span className="num text-[17px] text-[#FFD23F]">{eur(c.value, 0)}{b && <span className="text-[14px] text-text-secondary" title={t('Proračun', 'Budget')}> / <span style={{ color: BUDGET_COLOR[b.status] }}>{eur(b.limit, 0)}{b.status !== 'ok' && <span aria-hidden="true">{b.status === 'over' ? ' ▲' : ' !'}</span>}</span></span>}</span>
                   <span className="col-span-2 h-3 bg-[#0B0A1F]"><span className="rise blocks-x block h-full origin-left text-[#2CE8F5]" style={{ width: `${Math.max(Math.round(c.value / biggest * 100), 3)}%` }} /></span>
                 </button>
-              </li>)}
+              </li> })}
             </ul>}
         </section></WidgetErrorBoundary>
       </div>

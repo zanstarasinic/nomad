@@ -13,8 +13,8 @@ import requests
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from core import analytics, config, database, i18n
-from core.i18n import MONTHS_EN, eur, t
+from core import analytics, budgets, config, database, i18n
+from core.i18n import MONTHS_EN, cat, eur, t
 
 log = logging.getLogger("nomad.scheduler")
 _scheduler: BackgroundScheduler | None = None
@@ -109,6 +109,14 @@ def build_summary(conn, sync_result: dict | None = None, today: date | None = No
             what = f"{s['merchant_clean']} {eur(s['latest_amount'])} (+{eur(s['hike_delta_eur'])})"
             lines.append(t(f"Dražja naročnina: {what}", f"Price rise: {what}"))
 
+    over_seen = set(json.loads(get_text(conn, "notified_budgets", "[]")))
+    month = today.strftime("%Y-%m")
+    over = [b for b in budgets.get_budgets(conn, month, today, hints=False)["budgets"] if b["status"] == "over"]
+    for b in over:
+        if f"{month}|{b['category']}" not in over_seen:
+            what = f"{cat(b['category'])} {eur(b['spent'])} / {eur(b['limit'])}"
+            lines.append(t(f"Proračun presežen: {what}", f"Over budget: {what}"))
+
     for r in conn.execute("SELECT name, source, consent_valid_until FROM accounts WHERE consent_valid_until IS NOT NULL"):
         left = (date.fromisoformat(r["consent_valid_until"][:10]) - today).days
         if left < 14:
@@ -124,6 +132,7 @@ def build_summary(conn, sync_result: dict | None = None, today: date | None = No
 
     if remember:
         set_text(conn, "notified_anomalies", json.dumps(sorted(seen | {a["id"] for a in current})))
+        set_text(conn, "notified_budgets", json.dumps(sorted(over_seen | {f"{month}|{b['category']}" for b in over}), ensure_ascii=False))
         set_text(conn, "notified_hikes", json.dumps(sorted(hikes_seen | {f"{s['merchant_clean']}|{s['latest_amount']}" for s in hikes})))
     return t(f"NOMAD {today.day}. {today.month}.", f"NOMAD {today.day} {MONTHS_EN[today.month - 1]}"), "\n".join(lines)
 

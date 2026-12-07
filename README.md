@@ -64,6 +64,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 | **Transactions** | Where did the money go? Search, re-categorise, save a rule, split a receipt or link a Flik payback. |
 | **Patterns** | Is this month heavier than usual? Which weekdays cost the most? What kind of days do I have? |
 | **Subscriptions** | What am I paying every month, and which subscription just got more expensive? |
+| **Budgets** | How much is left of my monthly limit for food, delivery or betting, and am I ahead of plan? |
 | **Anomalies** | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
 | **Simulator** | If I spent €10 a week less on food delivery, what would that save in a year? |
 | **Sync & rules** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
@@ -84,6 +85,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 - **Two languages.** Slovenian or English, switched with one tap; explanations, forecasts and the morning summary follow. Your categories and rules stay as they are.
 - **Own transfers.** Moving €200 from NLB to Revolut is not spending. NOMAD pairs both sides and leaves them out.
 - **Subscriptions and price rises.** Found automatically from regular payments. A false one (say, a monthly cash withdrawal) can be hidden, with undo, and brought back any time.
+- **Budgets per category.** A monthly limit per category with an HP bar and a mark for where you should be today; suggestions from your last three months add one in one tap. Removing asks first and can be undone; the morning summary says once when a category goes over.
 - **Split receipts.** One supermarket receipt can be split across categories.
 - **Flik paybacks.** When a friend pays you back, link it to the original expense and only your share counts.
 - **Bank consent.** Bank access lasts 180 days. NOMAD counts down and warns you two weeks before it runs out.
@@ -255,7 +257,8 @@ core/database.py            schema, categories, seed rules, default settings
 core/records.py             parse bank API and CSV rows, de-duplicate
 core/cleaner.py             merchant names, rules, transfer pairing, rebuild
 core/adjustments.py         receipt splits and Flik links
-core/analytics.py           subscriptions, budgets, anomalies, safe to spend, simulator
+core/analytics.py           subscriptions, anomalies, safe to spend, simulator
+core/budgets.py             monthly budgets per category, suggestions
 core/datamining.py          month forecast, category drift, behaviour chains, kinds of days
 core/insights.py            plain-language explanations for anomalies
 core/i18n.py                Slovenian and English for text the server writes

@@ -8,6 +8,7 @@ import { setLang, t } from './lib/i18n'
 import { useData } from './lib/useData'
 import { weatherOf } from './lib/weather'
 import Anomalies from './pages/Anomalies'
+import Budgets from './pages/Budgets'
 import Calendar from './pages/Calendar'
 import Overview from './pages/Overview'
 import Patterns from './pages/Patterns'
@@ -55,6 +56,7 @@ export default function App() {
       <Sidebar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} review={() => { go('Transactions'); setReview(true) }} />
       <Fragment key={epoch}>{page === 'Transactions' ? <Transactions key={JSON.stringify(filter) + review} reviewFirst={review} initial={filter} changed={reload} />
         : page === 'Patterns' ? <Patterns /> : page === 'Subscriptions' ? <Subscriptions />
+        : page === 'Budgets' ? <Budgets month={month} setMonth={setMonth} thisMonth={thisMonth} />
         : page === 'Anomalies' ? <Anomalies go={go} /> : page === 'Simulator' ? <Simulator />
         : page === 'Sync & Rules' ? <SyncRules accounts={data?.accounts ?? []} changed={reload} />
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>

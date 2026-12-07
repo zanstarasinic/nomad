@@ -19,3 +19,6 @@ export function weatherOf(data: Overview | null | undefined, thisMonth: string):
   if (current && used > plan * 1.05) return { kind: 'mixed', label: t('POZOR', 'CAREFUL'), line: t('Porabljaš hitreje od plana.', 'You are spending faster than planned.') }
   return { kind: 'clear', label: t('V REDU', 'ON TRACK'), line: current ? t('Porabljaš v okviru plana.', 'You are spending within plan.') : t('Mesec je ostal pod mejo.', 'The month stayed under the limit.') }
 }
+
+/** Budget status in the month HP bar's colours: V REDU green, POZOR yellow, PREKORAČENO magenta. */
+export const BUDGET_COLOR = { ok: '#3DFF7A', ahead: '#FFD23F', over: '#FF3DA8' } as const

@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, ArrowLeftRight, CalendarDays, LayoutGrid, PanelLeft, Repeat, Settings2, SlidersHorizontal } from '../lib/icons'
+import { Activity, AlertTriangle, ArrowLeftRight, CalendarDays, LayoutGrid, PanelLeft, Repeat, Settings2, SlidersHorizontal, Wallet } from '../lib/icons'
 import { useState } from 'react'
 import type { Account } from '../lib/api'
 import NomadLogo from './NomadLogo'
@@ -7,14 +7,14 @@ import { t } from '../lib/i18n'
 
 export const items = [
   ['Overview', LayoutGrid], ['Calendar', CalendarDays], ['Transactions', ArrowLeftRight], ['Patterns', Activity], ['Subscriptions', Repeat],
-  ['Anomalies', AlertTriangle], ['Simulator', SlidersHorizontal], ['Sync & Rules', Settings2],
+  ['Budgets', Wallet], ['Anomalies', AlertTriangle], ['Simulator', SlidersHorizontal], ['Sync & Rules', Settings2],
 ] as const
 
 export type Page = (typeof items)[number][0]
 export const PAGES = items.map(i => i[0]) as Page[]
 const NAMES: Record<Page, [string, string]> = {
   Overview: ['Pregled', 'Overview'], Calendar: ['Koledar', 'Calendar'], Transactions: ['Transakcije', 'Transactions'], Patterns: ['Vzorci', 'Patterns'],
-  Subscriptions: ['Naročnine', 'Subscriptions'], Anomalies: ['Odstopanja', 'Anomalies'], Simulator: ['Simulator', 'Simulator'],
+  Subscriptions: ['Naročnine', 'Subscriptions'], Budgets: ['Proračuni', 'Budgets'], Anomalies: ['Odstopanja', 'Anomalies'], Simulator: ['Simulator', 'Simulator'],
   'Sync & Rules': ['Sinhronizacija in pravila', 'Sync & rules'],
 }
 /** Page names in the current language, read at render time (LABEL[page]). */

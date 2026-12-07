@@ -339,11 +339,17 @@ def simulate_what_if(conn, adjustments: dict, today: date | None = None) -> dict
             "twelve_month_saved": round(weekly * 52, 2)}
 
 
+def category_totals(conn, start: date | None = None, end: date | None = None) -> defaultdict:
+    """Spending per category (effective amounts, splits expanded, transfers left out), as on Overview."""
+    totals = defaultdict(float)
+    for _, category, spend in _parts(conn, _outflows(conn, start, end)):
+        totals[category] += spend
+    return totals
+
+
 def get_category_breakdown(conn, days: int = 90, today: date | None = None) -> list[dict]:
     today = today or date.today()
-    totals = defaultdict(float)
-    for _, category, spend in _parts(conn, _outflows(conn, today - timedelta(days=days - 1), today)):
-        totals[category] += spend
+    totals = category_totals(conn, today - timedelta(days=days - 1), today)
     whole = sum(totals.values())
     return [{"category": c, "total": round(v, 2), "pct": round(v / whole * 100, 1)}
             for c, v in sorted(totals.items(), key=lambda x: -x[1])]
@@ -402,11 +408,7 @@ def get_category_comparison(conn, today: date | None = None) -> list[dict]:
     """This month so far per category against the average month of the previous 90 days."""
     today = today or date.today()
     start = today.replace(day=1)
-    now, before = defaultdict(float), defaultdict(float)
-    for _, category, spend in _parts(conn, _outflows(conn, start, today)):
-        now[category] += spend
-    for _, category, spend in _parts(conn, _outflows(conn, start - timedelta(days=90), start - timedelta(days=1))):
-        before[category] += spend
+    now, before = category_totals(conn, start, today), category_totals(conn, start - timedelta(days=90), start - timedelta(days=1))
     names = sorted(set(now) | set(before), key=lambda c: -(now[c] or before[c] / 3))
     return [{"category": c, "current": round(now[c], 2), "monthly_average": round(before[c] / 3, 2)} for c in names]
 

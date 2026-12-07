@@ -119,6 +119,10 @@ export const getOverview = (month: string) => call<Overview>(`/overview?month=${
 export const hideSub = (merchant: string) => call<{ hidden: string[] }>('/subscriptions/hide', send('POST', { merchant_clean: merchant }))
 export const restoreSub = (merchant: string) => call<{ hidden: string[] }>('/subscriptions/restore', send('POST', { merchant_clean: merchant }))
 export const syncNow = () => call<SyncResult>('/sync', { method: 'POST' })
+export interface Budget { category: string; limit: number; spent: number; expected_by_today: number; left: number; status: 'ok' | 'ahead' | 'over' }
+export interface Budgets { month: string; budgets: Budget[]; suggestions: { category: string; limit: number }[]; categories: string[] }
+export const getBudgets = (month: string) => call<Budgets>(`/budgets?month=${month}`)
+export const putBudget = (category: string, limit: number | null) => call<{ category_budgets: Record<string, number> }>('/budgets', send('PUT', { category, limit }))
 
 /** Money as €1.234,56 (Slovenian) or €1,234.56 (English), minus sign for outflows. */
 export function eur(v: number, decimals = 2) {
