@@ -136,3 +136,10 @@ html:not([data-pulling]) .pull-shift { transition: transform .3s var(--ease-shee
 .quest-badge { animation: quest-flash .9s steps(2) 3 }
 @keyframes quest-flash { 50% { background: #FFD23F; box-shadow: inset 0 0 0 2px #FFD23F } }
 @media (prefers-reduced-motion: reduce) { .quest-badge { animation: none } }
+
+/* Year in review: each slide's parts rise in once it scrolls into view (opacity + transform only); still under reduced motion. */
+[data-on="0"] .rv { opacity: 0; transform: translateY(14px) }
+[data-on="1"] .rv { transition: opacity .4s ease-out, transform .55s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms) }
+.snap-y-full { scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none }
+.snap-y-full::-webkit-scrollbar { display: none }
+@media (prefers-reduced-motion: reduce) { [data-on="0"] .rv { opacity: 1; transform: none } [data-on="1"] .rv { transition: none } }

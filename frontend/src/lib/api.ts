@@ -160,3 +160,15 @@ export const patchGoal = (id: string, body: Partial<Pick<Goal, 'name' | 'target'
 export const deleteGoal = (id: string) => call<Goal>(`/goals/${id}`, { method: 'DELETE' })
 export const addDeposit = (id: string, d: { amount: number; date?: string; note?: string; tx?: number; id?: string }) => call<Deposit>(`/goals/${id}/deposits`, send('POST', d))
 export const deleteDeposit = (id: string, dep: string) => call<Deposit>(`/goals/${id}/deposits/${dep}`, { method: 'DELETE' })
+
+export interface ReviewStat {
+  key: string; label: string; value: number; unit: 'eur' | 'count' | 'days' | 'hour'; caption: string; name?: string
+  items?: { category: string; total: number; pct: number }[]; of?: number; count?: number; date?: string; rate?: number | null
+  savings_transfers?: number; before?: number; weekday?: number; rises?: { merchant: string; from: number; to: number; date: string }[]
+}
+export interface Review {
+  year: number; years: number[]; from: string | null; to: string | null; days: number; months: number; partial: boolean; coverage: string
+  stats: ReviewStat[]; rank: { key: string; title: string; why: string } | null
+  summary: { spent: number; income: number; net: number; top_category: string; top_merchant: string | null; purchases: number } | null
+}
+export const getReview = (year?: number) => call<Review>(`/review${year ? `?year=${year}` : ''}`)

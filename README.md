@@ -66,6 +66,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 | **Subscriptions** | What am I paying every month, and which subscription just got more expensive? |
 | **Budgets** | How much is left of my monthly limit for food, delivery or betting, and am I ahead of plan? |
 | **Goals** | Am I on track for the Japan trip by June, and do all my goals fit what I save each month? |
+| **Year in review** | How did my year go? Spent, earned and saved, top categories and merchants, the priciest day, months under the limit and an arcade rank. |
 | **Anomalies** | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
 | **Simulator** | If I spent €10 a week less on food delivery, what would that save in a year? |
 | **Sync & rules** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
@@ -88,6 +89,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 - **Subscriptions and price rises.** Found automatically from regular payments. A false one (say, a monthly cash withdrawal) can be hidden, with undo, and brought back any time.
 - **Budgets per category.** A monthly limit per category with an HP bar and a mark for where you should be today; suggestions from your last three months add one in one tap. Removing asks first and can be undone; the morning summary says once when a category goes over.
 - **Savings goals.** A target with an optional deadline ("Japan trip, €1,500 by June"); you log deposits and withdrawals yourself. Each goal shows a block bar, what it needs a month until the deadline (or, without one, when you get there at your recent pace) and whether you are on track. The page compares this month's transfers to Trading 212 with your savings target and offers such a transfer as a deposit in one tap. Goals are archived, never silently deleted; removing a deposit or deleting an archived goal asks first and can be undone.
+- **Year in review.** A recap like an arcade score screen: spent, income and saved (incl. transfers to Trading 212), top 5 categories, your top merchant by money and by visits, biggest purchase, most expensive day, longest no-spend streak, busiest weekday, typical hour, subscriptions and price rises, best and toughest month against the limit, budgets kept and goals reached, then a rank such as *THRIFTY NOMAD*. On a phone it is one stat per full-screen slide; on a computer a grid of score cards. A year counts only from the day both banks have history, and says so ("Data from 16 Aug"); a stat is left out when there is too little data for it.
 - **Split receipts.** One supermarket receipt can be split across categories.
 - **Flik paybacks.** When a friend pays you back, link it to the original expense and only your share counts.
 - **Bank consent.** Bank access lasts 180 days. NOMAD counts down and warns you two weeks before it runs out.
@@ -262,6 +264,7 @@ core/adjustments.py         receipt splits and Flik links
 core/analytics.py           subscriptions, anomalies, safe to spend, simulator
 core/budgets.py             monthly budgets per category, suggestions
 core/goals.py               savings goals: deposits, pace, savings this month
+core/review.py              year in review: yearly stats and the arcade rank
 core/datamining.py          month forecast, category drift, behaviour chains, kinds of days
 core/insights.py            plain-language explanations for anomalies
 core/i18n.py                Slovenian and English for text the server writes

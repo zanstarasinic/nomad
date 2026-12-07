@@ -13,6 +13,7 @@ import Calendar from './pages/Calendar'
 import Goals from './pages/Goals'
 import Overview from './pages/Overview'
 import Patterns from './pages/Patterns'
+import Review from './pages/Review'
 import Simulator from './pages/Simulator'
 import Subscriptions from './pages/Subscriptions'
 import SyncRules from './pages/SyncRules'
@@ -59,6 +60,7 @@ export default function App() {
         : page === 'Patterns' ? <Patterns /> : page === 'Subscriptions' ? <Subscriptions />
         : page === 'Budgets' ? <Budgets month={month} setMonth={setMonth} thisMonth={thisMonth} />
         : page === 'Goals' ? <Goals />
+        : page === 'Review' ? <Review />
         : page === 'Anomalies' ? <Anomalies go={go} /> : page === 'Simulator' ? <Simulator />
         : page === 'Sync & Rules' ? <SyncRules accounts={data?.accounts ?? []} changed={reload} />
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>

@@ -8,7 +8,7 @@ import { Consent, items, LABEL, Version, type Page } from './Sidebar'
 
 /** Five equal tabs: the four places opened daily, everything else one tap away in "Več". Sync is pull-to-refresh on Pregled. */
 const MAIN: Page[] = ['Overview', 'Calendar', 'Transactions', 'Anomalies']
-const short = (p: Page) => p === 'Sync & Rules' ? t('Sinhronizacija', 'Sync') : LABEL[p]
+const short = (p: Page) => p === 'Sync & Rules' ? t('Sinhronizacija', 'Sync') : p === 'Review' ? t('Leto', 'Year') : LABEL[p]
 const icon = (p: Page) => items.find(i => i[0] === p)![1]
 
 export default function TabBar({ accounts, page, go, unreviewed }: { accounts: Account[]; page: Page; go: (p: Page) => void; unreviewed: number }) {

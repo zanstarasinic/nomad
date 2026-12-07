@@ -175,9 +175,9 @@ def derive(g: dict, today: date) -> dict:
     return out
 
 
-def savings_moves(conn, today: date) -> list[dict]:
-    """This month's transfers to and from savings (TRADING 212, an internal transfer; see cleaner)."""
-    first = today.replace(day=1).isoformat()
+def savings_moves(conn, today: date, start: date | None = None) -> list[dict]:
+    """Transfers to and from savings (TRADING 212, an internal transfer; see cleaner) from `start` (default: this month's first) to today."""
+    first = (start or today.replace(day=1)).isoformat()
     rows = conn.execute("""SELECT id, timestamp, amount, raw_description FROM transactions WHERE is_internal_transfer = 1
         AND timestamp >= ? AND timestamp < ? ORDER BY timestamp""", (first, (today + timedelta(days=1)).isoformat())).fetchall()
     return [{"transaction_id": r["id"], "date": r["timestamp"][:10], "amount": round(-r["amount"], 2)} for r in rows if SAVINGS.search(r["raw_description"])]

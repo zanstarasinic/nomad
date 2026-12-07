@@ -357,6 +357,13 @@ def get_category_breakdown(conn, days: int = 90, today: date | None = None) -> l
 
 # --- Flow and comparison --------------------------------------------------------------
 
+def income_total(conn, start: date, end: date) -> float:
+    """Money in, own transfers left out; linked Flik reimbursements already lowered their expense (effective_amount)."""
+    return sum(r["effective_amount"] for r in conn.execute(
+        """SELECT effective_amount FROM transactions WHERE is_internal_transfer = 0 AND effective_amount > 0
+           AND substr(timestamp, 1, 10) BETWEEN ? AND ?""", (start.isoformat(), end.isoformat())))
+
+
 def get_cash_flow(conn, month_str: str) -> dict:
     """Income of one month flowing into fixed bills, variable categories and what is left.
 
@@ -366,9 +373,7 @@ def get_cash_flow(conn, month_str: str) -> dict:
     year, month = map(int, month_str.split("-"))
     start = date(year, month, 1)
     end = date(year, month, calendar.monthrange(year, month)[1])
-    income = sum(r["effective_amount"] for r in conn.execute(
-        """SELECT effective_amount FROM transactions WHERE is_internal_transfer = 0 AND effective_amount > 0
-           AND substr(timestamp, 1, 10) BETWEEN ? AND ?""", (start.isoformat(), end.isoformat())))
+    income = income_total(conn, start, end)
     fixed_merchants = _fixed_merchants(conn)
     fixed, variable = 0.0, defaultdict(float)
     outflows = _outflows(conn, start, end)
