@@ -24,7 +24,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 docker compose up -d --build                 # same in Docker (server mode: see deploy/DEPLOYMENT.md)
 .venv/bin/uvicorn api.main:app --reload     # API only, 127.0.0.1:8000
 cd frontend && npm run dev                   # app, localhost:5173 (proxies /api)
-.venv/bin/pytest -q                          # backend tests (128)
+.venv/bin/pytest -q                          # backend tests (129)
 cd frontend && npm run build                 # tsc + vite build
 .venv/bin/python -m ingestion.enable_banking connect nlb|revolut   # bank consent (prints a link)
 .venv/bin/python -m ingestion.enable_banking sync

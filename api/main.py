@@ -1,4 +1,5 @@
 """NOMAD REST API, and the built frontend when frontend/dist exists.  python -m api"""
+import json
 import re
 import sqlite3
 from contextlib import asynccontextmanager
@@ -448,7 +449,16 @@ def health(conn=DB):
     return {"status": "ok", "mode": "production" if (config.DIST / "index.html").exists() else "dev",
             "last_sync_at": scheduler.get_text(conn, "last_sync_at"), "next_scheduled_sync": scheduler.next_run(),
             "auto_sync": config.AUTO_SYNC_ENABLED, "backup_count": len(backups),
-            "last_backup_at": backups[0]["created_at"] if backups else None, "notifications": bool(config.NTFY_URL)}
+            "last_backup_at": backups[0]["created_at"] if backups else None, "notifications": bool(config.NTFY_URL),
+            "banks": last_sync_result(conn)}
+
+
+def last_sync_result(conn) -> dict:
+    banks = json.loads(scheduler.get_text(conn, "last_sync_result", "{}") or "{}")
+    for b in banks.values():   # the reason is worded on each read, so it follows the current language
+        if b.get("status") == "error":
+            b["reason"] = enable_banking.reason(b.get("error", ""))
+    return banks
 
 
 @app.post("/api/backup")

@@ -37,7 +37,7 @@ export default function SyncRules({ accounts, changed }: { accounts: Account[]; 
   const sync = () => run('sync', async () => {
     const r = Object.entries(await syncNow()).filter(([k]) => k !== 'pipeline')
     void health.reload()
-    return { bad: r.some(([, v]) => v.status === 'error'), text: r.map(([id, v]) => `${bank(id)}: ${v.status === 'error' ? v.error : v.status === 'ok' ? t('sinhronizirano', 'synced') : t('ni povezano', 'not connected')}`).join(' · ') }
+    return { bad: r.some(([, v]) => v.status === 'error'), text: r.map(([id, v]) => `${bank(id)}: ${v.status === 'error' ? `${v.reason ?? ''} (${v.error})` : v.status === 'ok' ? t('sinhronizirano', 'synced') : t('ni povezano', 'not connected')}`).join(' · ') }
   })
   const backup = () => run('backup', async () => {
     const r = await makeBackup()
@@ -64,6 +64,11 @@ export default function SyncRules({ accounts, changed }: { accounts: Account[]; 
         <button className="btn w-full justify-center" disabled={!!busy} onClick={sync}><RefreshCw size={16} strokeWidth={1.5} className={busy === 'sync' ? 'animate-spin' : ''} />{busy === 'sync' ? t('Sinhroniziram …', 'Syncing …') : t('Sinhroniziraj', 'Sync')}</button>
         {health.data && <div className="text-[13px] text-text-secondary space-y-1">
           <p>{t('Zadnja sinhronizacija:', 'Last sync:')} <span className="num text-text-primary">{when(health.data.last_sync_at)}</span></p>
+          {Object.entries(health.data.banks ?? {}).filter(([, b]) => b.status === 'error').map(([id, b]) =>
+            <div key={id} className="text-nomad-orange">
+              <p>{bank(id)}: {t('zadnja sinhronizacija ni uspela', 'last sync failed')} (<span className="num">{when(b.at)}</span>). {b.reason}</p>
+              <details className="mt-1 text-text-secondary"><summary className="cursor-pointer">{t('Podrobnosti', 'Details')}</summary><p className="num break-all mt-1">{b.error}</p></details>
+            </div>)}
           <p>{health.data.next_scheduled_sync ? <>{t('Samodejno vsak dan, naslednja:', 'Automatically every day, next:')} <span className="num text-text-primary">{when(health.data.next_scheduled_sync)}</span></> : t('Samodejna sinhronizacija je izklopljena.', 'Automatic sync is off.')}</p>
         </div>}
         <div className="border-t-2 border-[#221E5C] pt-4 space-y-3">

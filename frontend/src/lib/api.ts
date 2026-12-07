@@ -69,7 +69,7 @@ export interface Overview {
     by_weekday: { weekday: string; average_spend: number }[]
   }
 }
-export type SyncResult = Record<string, { status?: string; error?: string }>
+export type SyncResult = Record<string, { status?: string; error?: string; reason?: string }>
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let r: Response
@@ -96,7 +96,8 @@ export const getBands = (days: number) => call<Band[]>(`/anomalies/bands?days=${
 export const getFlow = (month: string) => call<Flow>(`/patterns/sankey?month=${month}`)
 export const getGroups = () => call<Group[]>('/rules/unreviewed-groups')
 export const bulkAssign = (body: { merchant_clean: string; category: string; is_fixed_default: boolean; save_rule: boolean }) => call<{ updated: number }>('/rules/bulk-assign', send('POST', body))
-export interface Health { status: string; mode: 'production' | 'dev'; last_sync_at: string | null; next_scheduled_sync: string | null; auto_sync: boolean; backup_count: number; last_backup_at: string | null; notifications: boolean }
+export interface Health { status: string; mode: 'production' | 'dev'; last_sync_at: string | null; next_scheduled_sync: string | null; auto_sync: boolean; backup_count: number; last_backup_at: string | null; notifications: boolean
+  banks?: Record<string, { at: string; status: 'ok' | 'error'; error?: string; reason?: string }> }
 export const getHealth = () => call<Health>('/health')
 export const makeBackup = () => call<{ name: string; pruned: string[] }>('/backup', { method: 'POST' })
 export const getMining = () => call<Mining>('/datamining/insights')

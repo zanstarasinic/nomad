@@ -722,3 +722,19 @@ def test_acknowledge_is_reversible(conn):
     assert insights.acknowledged(conn) == {"merchant_outlier:7"}
     insights.set_acknowledged(conn, "merchant_outlier:7", False)
     assert insights.acknowledged(conn) == set()
+
+
+def test_sync_failure_reason_is_kept_and_explained(conn, monkeypatch):
+    import json as _json
+    from ingestion import enable_banking as eb
+    conn.execute("INSERT OR IGNORE INTO accounts (id, name, source, account_uid) VALUES ('nlb_eur', 'NLB', 'nlb', 'uid-1')")
+    conn.execute("UPDATE accounts SET account_uid = 'uid-1' WHERE id = 'nlb_eur'")
+
+    class Limited:
+        def balances(self, uid):
+            raise eb.EnableBankingError("GET /accounts/uid-1/balances: HTTP 429: ASPSP_RATE_LIMIT_EXCEEDED")
+    r = eb.sync_all(conn, Limited(), TODAY)["nlb_eur"]
+    assert r["status"] == "error" and "PSD2" in r["reason"]
+    saved = _json.loads(conn.execute("SELECT value FROM app_settings WHERE key = 'last_sync_result'").fetchone()[0])
+    assert saved["nlb_eur"]["status"] == "error" and "429" in saved["nlb_eur"]["error"]
+    assert "Ponovno poveži" in eb.reason("HTTP 401: consent expired")

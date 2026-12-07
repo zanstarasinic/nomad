@@ -119,7 +119,8 @@ def build_summary(conn, sync_result: dict | None = None, today: date | None = No
     for account, r in (sync_result or {}).items():
         if isinstance(r, dict) and r.get("status") == "error":
             bank = 'NLB' if account.startswith('nlb') else 'Revolut'
-            lines.append(t(f"Sinhronizacija {bank} ni uspela.", f"{bank} sync failed."))
+            why = f" {r['reason']}" if r.get("reason") else ""
+            lines.append(t(f"Sinhronizacija {bank} ni uspela.", f"{bank} sync failed.") + why)
 
     if remember:
         set_text(conn, "notified_anomalies", json.dumps(sorted(seen | {a["id"] for a in current})))

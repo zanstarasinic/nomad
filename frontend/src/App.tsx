@@ -41,12 +41,13 @@ export default function App() {
     setSyncing(true); setNotice('')
     try {
       const result = await syncNow()
-      const failed = Object.entries(result).filter(([, r]) => r.status === 'error').map(([id]) => id === 'nlb_eur' ? 'NLB' : 'Revolut')
-      setNotice(failed.length ? t(`Sinhronizacija ${failed.join(' in ')} ni uspela.`, `${failed.join(' and ')} sync failed.`) : t('Sinhronizirano.', 'Synced.'))
+      const failed = Object.entries(result).filter(([, r]) => r.status === 'error')
+      const name = (id: string) => id === 'nlb_eur' ? 'NLB' : 'Revolut'
+      setNotice(failed.length ? failed.map(([id, r]) => `${t(`Sinhronizacija ${name(id)} ni uspela.`, `${name(id)} sync failed.`)} ${r.reason ?? ''}`).join('\n') : t('Sinhronizirano.', 'Synced.'))
       await reload(); setEpoch(e => e + 1)
     } catch (e) { setNotice((e as Error).message) } finally { setSyncing(false) }
   }
-  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4000); return () => clearTimeout(t) }, [notice])
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), notice.length > 40 ? 8000 : 4000); return () => clearTimeout(t) }, [notice])
   const go = (p: Page, f: { category?: string; month?: string } = {}) => { setReview(false); setFilter(f); location.hash = encodeURIComponent(p); setPage(p); scrollTo(0, 0) }
   return (
     <div className="relative flex min-h-screen bg-canvas" data-weather={weather.kind}>
@@ -61,7 +62,7 @@ export default function App() {
         : <Overview data={data} month={month} setMonth={setMonth} thisMonth={thisMonth} reload={reload} go={go} weather={weather} />}</Fragment>
       <TabBar accounts={data?.accounts ?? []} page={page} go={p => go(p)} unreviewed={data?.unreviewed_count ?? 0} />
       {page === 'Overview' && <PullRefresh onRefresh={sync} busy={syncing} />}
-      {notice && <p role="status" className="desk:hidden fade-in fixed inset-x-4 z-50 card !m-0 !py-3 text-[15px] text-center" style={{ bottom: 'calc(86px + env(safe-area-inset-bottom))' }}>{notice}</p>}
+      {notice && <p role="status" className="desk:hidden fade-in fixed inset-x-4 z-50 card !m-0 !py-3 text-[15px] text-center whitespace-pre-line" style={{ bottom: 'calc(86px + env(safe-area-inset-bottom))' }}>{notice}</p>}
     </div>
   )
 }
