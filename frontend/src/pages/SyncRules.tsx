@@ -2,6 +2,8 @@ import { RefreshCw, Trash2, Upload } from '../lib/icons'
 import PxSelect from '../components/PxSelect'
 import { useEffect, useState } from 'react'
 import MerchantTriage from '../components/MerchantTriage'
+import ExportCard from '../components/ExportLinks'
+import WidgetErrorBoundary from '../components/WidgetErrorBoundary'
 import { LangSwitch, State, Title } from '../components/ui'
 import { addRule, CATEGORIES, deleteRule, eur, getHealth, getRules, getSettings, importCsv, makeBackup, putSettings, syncNow, type Account, type Settings } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -77,13 +79,14 @@ export default function SyncRules({ accounts, changed }: { accounts: Account[]; 
           <button className="btn w-full justify-center" disabled={!!busy} onClick={backup}>{busy === 'backup' ? t('Shranjujem …', 'Saving …') : t('Naredi kopijo zdaj', 'Back up now')}</button>
         </div>
       </section>
-      <section className="card space-y-4"><h2 className="label">{t('Uvoz CSV', 'CSV import')}</h2>
+      <div className="space-y-6"><section className="card space-y-4"><h2 className="label">{t('Uvoz CSV', 'CSV import')}</h2>
         <PxSelect aria-label={t('Banka za CSV', 'Bank of the CSV')} className="w-full" value={source} onChange={setSource} options={[{ value: 'revolut', label: 'Revolut' }, { value: 'nlb', label: 'NLB' }]} />
         <label className="border border-dashed border-[#4B45A8] rounded-md py-6 flex flex-col items-center gap-2 text-sm text-text-secondary cursor-pointer hover:bg-surface-hover"
           onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) void upload(e.dataTransfer.files[0]) }}>
           <Upload size={18} strokeWidth={1.5} />{busy === 'csv' ? t('Uvažam …', 'Importing …') : t('Izberi ali spusti datoteko', 'Choose or drop a file')}
           <input type="file" accept=".csv,text/csv" className="sr-only" disabled={!!busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = '' }} /></label>
       </section>
+      <WidgetErrorBoundary><ExportCard /></WidgetErrorBoundary></div>
       <section className="card space-y-3"><h2 className="label">{t('Nastavitve', 'Settings')} (€)</h2>
         {settings.error ? <State error={settings.error} retry={settings.reload} /> : FIELDS.map(k => <label key={k} className="flex items-center justify-between gap-3 text-sm">{fieldName(k)}
           <input inputMode="decimal" disabled={!form[k] && !settings.data} className="field num w-24" value={form[k] ?? ''} onChange={e => setForm({ ...form, [k]: e.target.value })} /></label>)}

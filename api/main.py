@@ -9,7 +9,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.deps import get_db  # noqa: F401  (tests override this dependency via api.main)
-from api.routers import anomalies, budgets, goals, overview, review, rules, settings, simulator, subscriptions, system, transactions
+from api.routers import anomalies, budgets, export, goals, overview, review, rules, settings, simulator, subscriptions, system, transactions
 from core import config, database, i18n, scheduler
 from ingestion import enable_banking
 
@@ -39,7 +39,8 @@ async def block_foreign_writes(request: Request, call_next):
 async def language(request: Request, call_next):
     # Text the server writes (explanations, summaries) follows the app's language: the page says which one it shows,
     # anything else (curl, an old page) gets the saved setting.
-    wanted = request.headers.get("x-nomad-lang")
+    # Downloads opened by a link can't send headers, so `?lang=` counts too (and wins).
+    wanted = request.query_params.get("lang") if request.query_params.get("lang") in i18n.LANGS else request.headers.get("x-nomad-lang")
     if wanted not in i18n.LANGS and request.url.path.startswith("/api/"):
         conn = database.connect()
         try:
@@ -66,7 +67,7 @@ async def bank_error(_, e):
     return JSONResponse({"detail": str(e)}, 502)
 
 
-for module in (overview, transactions, subscriptions, budgets, goals, review, rules, anomalies, simulator, settings, system):
+for module in (overview, transactions, subscriptions, budgets, goals, review, export, rules, anomalies, simulator, settings, system):
     app.include_router(module.router)
 
 

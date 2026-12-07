@@ -69,7 +69,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 | **Year in review** | How did my year go? Spent, earned and saved, top categories and merchants, the priciest day, months under the limit and an arcade rank. |
 | **Anomalies** | Anything unusual? An odd amount, a burst of purchases, an expensive first visit to a new shop, or a category quietly creeping up. |
 | **Simulator** | If I spent €10 a week less on food delivery, what would that save in a year? |
-| **Sync & rules** | Bank sync, CSV import, backups, settings and the rules that sort your payments. |
+| **Sync & rules** | Bank sync, CSV import, export, backups, settings and the rules that sort your payments. |
 
 <table>
   <tr>
@@ -90,6 +90,7 @@ NOMAD reads the transactions from your **NLB** and **Revolut** accounts, cleans 
 - **Budgets per category.** A monthly limit per category with an HP bar and a mark for where you should be today; suggestions from your last three months add one in one tap. Removing asks first and can be undone; the morning summary says once when a category goes over.
 - **Savings goals.** A target with an optional deadline ("Japan trip, €1,500 by June"); you log deposits and withdrawals yourself. Each goal shows a block bar, what it needs a month until the deadline (or, without one, when you get there at your recent pace) and whether you are on track. The page compares this month's transfers to Trading 212 with your savings target and offers such a transfer as a deposit in one tap. Goals are archived, never silently deleted; removing a deposit or deleting an archived goal asks first and can be undone.
 - **Year in review.** A recap like an arcade score screen: spent, income and saved (incl. transfers to Trading 212), top 5 categories, your top merchant by money and by visits, biggest purchase, most expensive day, longest no-spend streak, busiest weekday, typical hour, subscriptions and price rises, best and toughest month against the limit, budgets kept and goals reached, then a rank such as *THRIFTY NOMAD*. On a phone it is one stat per full-screen slide; on a computer a grid of score cards. A year counts only from the day both banks have history, and says so ("Data from 16 Aug"); a stat is left out when there is too little data for it.
+- **Export.** Any month as a CSV for Excel or Numbers (Slovenian: `;` and decimal comma; English: `,` and decimal point) or as a printable report (summary, categories, budgets, subscriptions, top merchants and every transaction) that you save as a PDF from the print dialog. On *Sync & rules*, and for the shown month on *Transactions*. The numbers match Overview and Budgets.
 - **Split receipts.** One supermarket receipt can be split across categories.
 - **Flik paybacks.** When a friend pays you back, link it to the original expense and only your share counts.
 - **Bank consent.** Bank access lasts 180 days. NOMAD counts down and warns you two weeks before it runs out.
@@ -222,6 +223,7 @@ Restart NOMAD after changing `.env`.
 ## Privacy and security
 
 - **Your data stays with you.** Transactions, balances and the bank key live in `./data` on your machine or your server. The only outside connections are Enable Banking (to read your accounts) and, if you set `NTFY_URL`, the notification server.
+- **Exports hold real money data.** CSV files and saved PDF reports stay wherever you download them; NOMAD never writes them anywhere itself.
 - **Nothing private is committed.** `.env`, `data/`, `*.pem`, `*.db` and CSV files are git-ignored and never copied into the Docker image.
 - **No login, so it must not be public.** NOMAD answers only on `127.0.0.1`, or on a server only on its Tailscale address. It also rejects unknown host names and only accepts changes from its own pages. Never bind it to `0.0.0.0` on a public server: Docker's published ports bypass `ufw`.
 - **Back up somewhere else too.** Banks only share recent history, so old transactions cannot be downloaded again. NOMAD keeps daily backups in `data/backups`; copy them off the machine now and then.
@@ -265,6 +267,7 @@ core/analytics.py           subscriptions, anomalies, safe to spend, simulator
 core/budgets.py             monthly budgets per category, suggestions
 core/goals.py               savings goals: deposits, pace, savings this month
 core/review.py              year in review: yearly stats and the arcade rank
+core/export.py              CSV export and the printable monthly report
 core/datamining.py          month forecast, category drift, behaviour chains, kinds of days
 core/insights.py            plain-language explanations for anomalies
 core/i18n.py                Slovenian and English for text the server writes

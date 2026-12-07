@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import TransactionDrawer from '../components/TransactionDrawer'
 import { Chip, State, Tile, Title } from '../components/ui'
 import Sheet from '../components/Sheet'
+import { ExportLinks, monthName, thisMonth } from '../components/ExportLinks'
 import { txLook } from '../lib/categoryLook'
 import { CATEGORIES, eur, getTransactions, type Tx } from '../lib/api'
 import { useData } from '../lib/useData'
@@ -56,7 +57,8 @@ export default function Transactions({ reviewFirst, changed, initial = {} }: { r
 
   return (
     <main className="page">
-      <Title name={tr('Transakcije', 'Transactions')}>{data && <span className="label"><span className="num">{data.length}</span> · {tr('porabljeno', 'spent')} <span className="num">{eur(spent, 0)}</span></span>}</Title>
+      <Title name={tr('Transakcije', 'Transactions')}>{data && <span className="label"><span className="num">{data.length}</span> · {tr('porabljeno', 'spent')} <span className="num">{eur(spent, 0)}</span></span>}
+        <ExportLinks small month={month || thisMonth()} className="hidden desk:flex" /></Title>
       <div className="hidden desk:flex flex-wrap gap-3">
         <input aria-label={tr('Iskanje', 'Search')} type="search" enterKeyHint="search" placeholder={tr('Išči trgovca ali opis', 'Search merchant or description')} className="field col-span-2 sm:flex-1 sm:!min-w-[200px]" value={text} onChange={e => setText(e.target.value)} />
         <span className="relative min-w-0 grid">
@@ -119,6 +121,7 @@ export default function Transactions({ reviewFirst, changed, initial = {} }: { r
           <button className="btn" onClick={() => { setMonth(''); setCategory(''); setSource('') }}>{tr('Počisti', 'Clear')}</button>
           <button className="btn go" onClick={() => setFilters(false)}>{tr('Pokaži', 'Show')}{data ? ` ${rows.length}` : ''}</button>
         </div>
+        <div className="label mt-6">{tr('Izvoz', 'Export')} · {monthName(month || thisMonth())}<ExportLinks month={month || thisMonth()} className="mt-1.5" /></div>
       </Sheet>}
       {open && <TransactionDrawer key={open.id} tx={open} close={close} changed={async () => { await reload(); changed() }} />}
     </main>

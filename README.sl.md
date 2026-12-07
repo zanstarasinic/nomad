@@ -69,7 +69,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 | **Leto v pregledu** | Kakšno je bilo moje leto? Poraba, prihodki in prihranek, glavne kategorije in trgovci, najdražji dan, meseci pod mejo in arkadni rang. |
 | **Odstopanja** | Je kaj nenavadnega? Čuden znesek, val nakupov, drag prvi nakup pri novem trgovcu ali kategorija, ki tiho raste. |
 | **Simulator** | Če bi na teden porabil €10 manj za dostavo hrane, koliko bi prihranil v enem letu? |
-| **Sinhronizacija in pravila** | Sinhronizacija bank, uvoz CSV, varnostne kopije, nastavitve in pravila, ki razvrščajo plačila. |
+| **Sinhronizacija in pravila** | Sinhronizacija bank, uvoz CSV, izvoz, varnostne kopije, nastavitve in pravila, ki razvrščajo plačila. |
 
 <table>
   <tr>
@@ -90,6 +90,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 - **Proračuni po kategorijah.** Mesečna meja za kategorijo s HP-vrstico in oznako, kje bi moral biti danes; predlogi iz zadnjih treh mesecev jo dodajo z enim dotikom. Odstranitev najprej vpraša in jo lahko razveljaviš; jutranji povzetek enkrat pove, ko kategorija preseže mejo.
 - **Cilji varčevanja.** Znesek z neobveznim rokom (»Potovanje Japonska, €1.500 do junija«); pologe in dvige vpisuješ sam. Vsak cilj ima vrstico iz blokov, koliko potrebuje na mesec do roka (brez roka: kdaj ga dosežeš ob zadnjem tempu) in ali si na poti. Stran primerja nakazila na Trading 212 v tem mesecu z mesečnim ciljem varčevanja in tako nakazilo z enim dotikom ponudi kot polog. Cilje arhiviraš, nikoli se ne izbrišejo tiho; odstranitev pologa ali izbris arhiviranega cilja najprej vpraša in ju lahko razveljaviš.
 - **Leto v pregledu.** Povzetek kot zaslon z rezultatom v arkadni igri: poraba, prihodki in prihranek (z nakazili na Trading 212), 5 glavnih kategorij, najljubši trgovec po denarju in po obiskih, največji nakup, najdražji dan, najdaljši niz dni brez porabe, najdražji dan v tednu, tipična ura, naročnine in podražitve, najboljši in najtežji mesec glede na mejo, ujeti proračuni in doseženi cilji, na koncu pa rang, npr. *VARČNI POPOTNIK*. Na telefonu je vsak podatek svoj celozaslonski diapozitiv, na računalniku mreža kartic. Leto šteje šele od dne, ko imata zgodovino obe banki, in to tudi pove (»Podatki od 16. avg.«); podatka, za katerega je premalo podatkov, ne pokaže.
+- **Izvoz.** Katerikoli mesec kot CSV za Excel ali Numbers (slovensko: `;` in decimalna vejica; angleško: `,` in decimalna pika) ali kot poročilo za tiskanje (povzetek, kategorije, proračuni, naročnine, glavni trgovci in vse transakcije), ki ga v oknu za tiskanje shraniš kot PDF. Na strani *Sinhronizacija in pravila* in za prikazani mesec na *Transakcijah*. Številke se ujemajo s Pregledom in Proračuni.
 - **Razdeljeni računi.** En račun iz trgovine lahko razdeliš med več kategorij.
 - **Vračila prek Flika.** Ko ti prijatelj vrne denar, ga povežeš z originalnim stroškom in šteje le tvoj del.
 - **Soglasje banke.** Dostop do banke velja 180 dni. NOMAD odšteva dni in te opozori dva tedna pred iztekom.
@@ -222,6 +223,7 @@ Po spremembi `.env` NOMAD znova zaženi.
 ## Zasebnost in varnost
 
 - **Tvoji podatki ostanejo pri tebi.** Transakcije, stanja in bančni ključ so v `./data` na tvojem računalniku ali strežniku. Edini povezavi navzven sta Enable Banking (za branje računov) in, če nastaviš `NTFY_URL`, strežnik za obvestila.
+- **Izvozi vsebujejo prave podatke o denarju.** Datoteke CSV in shranjena poročila PDF ostanejo tam, kamor jih preneseš; NOMAD jih sam nikamor ne zapiše.
 - **Nič zasebnega ne gre v repozitorij.** `.env`, `data/`, `*.pem`, `*.db` in datoteke CSV git prezre in se nikoli ne kopirajo v sliko Docker.
 - **Brez prijave, zato ne sme biti javen.** NOMAD odgovarja samo na `127.0.0.1` ali na strežniku samo na naslovu Tailscale. Zavrne tudi neznana imena gostitelja in sprejema spremembe le s svojih strani. Na javnem strežniku ga nikoli ne veži na `0.0.0.0`: objavljena vrata Dockerja obidejo `ufw`.
 - **Kopije hrani tudi drugje.** Banke delijo le nedavno zgodovino, zato starih transakcij ni mogoče znova prenesti. NOMAD hrani dnevne kopije v `data/backups`; občasno jih skopiraj drugam.
@@ -265,6 +267,7 @@ core/analytics.py           naročnine, odstopanja, varno za porabo, simulator
 core/budgets.py             mesečni proračuni po kategorijah, predlogi
 core/goals.py               cilji varčevanja: pologi, tempo, privarčevano ta mesec
 core/review.py              leto v pregledu: letni podatki in arkadni rang
+core/export.py              izvoz CSV in mesečno poročilo za tiskanje
 core/datamining.py          napoved meseca, lezenje kategorij, zaporedja, arhetipi dni
 core/insights.py            razlage odstopanj v preprostem jeziku
 core/i18n.py                slovenščina in angleščina za besedila, ki jih piše strežnik

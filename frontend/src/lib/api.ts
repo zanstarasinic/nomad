@@ -83,6 +83,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json()
 }
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+export const getExportMonths = () => call<string[]>('/export/months')
+/** Download links (a plain <a href> sends no headers, so the language travels as ?lang=). */
+export const exportUrl = (kind: 'csv' | 'report', month: string) =>
+  kind === 'csv' ? `/api/export.csv?${new URLSearchParams({ month, lang: lang() })}` : `/api/export/report?${new URLSearchParams({ month, lang: lang(), print: '1' })}`
 export const getTransactions = (q: Record<string, string>) => call<Tx[]>('/transactions?' + new URLSearchParams(q))
 export const patchTx = (id: number, body: object) => call<Tx>(`/transactions/${id}`, send('PATCH', body))
 export interface RulePreview { merchant: string; pattern: string; category: string; rule_category: string; affected: number; offer: boolean; existing_rule: Rule | null }
