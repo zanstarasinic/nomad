@@ -46,11 +46,10 @@ def bulk_assign(body: BulkAssign, conn=DB):
         name = body.merchant_clean
         with conn:
             if body.save_rule:
-                text = cleaner.normalize(rows[0]["raw_description"])
                 conn.execute("""INSERT INTO merchant_rules (pattern, merchant_clean, category, is_fixed_default, priority)
                     VALUES (?, ?, ?, ?, 200) ON CONFLICT(pattern) DO UPDATE SET merchant_clean=excluded.merchant_clean,
                     category=excluded.category, is_fixed_default=excluded.is_fixed_default, is_regex=0, priority=200""",
-                             (name if name.lower() in text.lower() else text, name, body.category, int(body.is_fixed_default)))
+                             (cleaner.rule_pattern(rows[0]["raw_description"], name), name, body.category, int(body.is_fixed_default)))
             conn.execute(f"""UPDATE transactions SET category = ?, is_reviewed = 1
                              {", is_fixed_override = 1" if body.is_fixed_default else ""}
                              WHERE merchant_clean = ? AND is_reviewed = 0 AND is_internal_transfer = 0""", (body.category, name))
@@ -97,5 +96,45 @@ def delete_rule(rule_id: int, conn=DB):
         with conn:
             if not conn.execute("DELETE FROM merchant_rules WHERE id = ?", (rule_id,)).rowcount:
                 raise HTTPException(404, "rule not found")
+        cleaner.rebuild_transactions(conn)
+    return {"ok": True}
+
+
+class RuleState(BaseModel):
+    pattern: str = Field(min_length=1, max_length=200)
+    is_regex: bool = False
+    merchant_clean: str = Field(min_length=1, max_length=100)
+    category: Category
+    is_fixed_default: bool = False
+    priority: int = Field(100, ge=-2**63, le=2**63 - 1)   # SQLite INTEGER range
+
+
+class RuleUndo(BaseModel):
+    rule_id: int
+    previous: RuleState | None = None
+
+
+@router.post("/api/rules/undo")
+def undo_rule(body: RuleUndo, conn=DB):
+    """Undo POST /api/transactions/{id}/rule: delete the new rule or put the replaced one back, then rebuild."""
+    with write_lock:
+        try:
+            with conn:
+                if body.previous is None:
+                    n = conn.execute("DELETE FROM merchant_rules WHERE id = ?", (body.rule_id,)).rowcount
+                else:
+                    if body.previous.is_regex:
+                        try:
+                            re.compile(body.previous.pattern)
+                        except re.error as e:
+                            raise HTTPException(400, f"invalid pattern: {e}")
+                    prev = body.previous.model_dump()
+                    state = tuple(int(prev[k]) if isinstance(prev[k], bool) else prev[k] for k in cleaner.RULE_FIELDS)
+                    n = conn.execute(f"UPDATE merchant_rules SET {', '.join(k + ' = ?' for k in cleaner.RULE_FIELDS)}"
+                                     " WHERE id = ?", (*state, body.rule_id)).rowcount
+                if not n:
+                    raise HTTPException(404, "rule not found")
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "a rule with this pattern already exists")
         cleaner.rebuild_transactions(conn)
     return {"ok": True}

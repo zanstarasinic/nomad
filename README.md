@@ -181,7 +181,7 @@ Importing the same period twice is safe: duplicates between CSV and bank data ar
 ### 5. Make it yours
 
 - Set your **monthly spending limit**, **savings target** and alert thresholds under *Sync & rules → Settings*.
-- Sort anything that landed in *Other*: the pink badge on *Transactions* counts them. Tick *Save a rule* and future payments from that shop are sorted automatically.
+- Sort anything that landed in *Other*: the pink badge on *Transactions* counts them. Change a payment's category and tap *Always categorise “shop” as …*: the rule is saved, past payments from that shop move too (it shows how many first; ones you sorted by hand stay), and *Undo* puts everything back.
 
 ## Ways to run it
 

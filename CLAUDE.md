@@ -24,7 +24,7 @@ Local-only personal finance app for one person's **NLB** and **Revolut** account
 docker compose up -d --build                 # same in Docker (server mode: see deploy/DEPLOYMENT.md)
 .venv/bin/uvicorn api.main:app --reload     # API only, 127.0.0.1:8000
 cd frontend && npm run dev                   # app, localhost:5173 (proxies /api)
-.venv/bin/pytest -q                          # backend tests (139)
+.venv/bin/pytest -q                          # backend tests (141)
 cd frontend && npm run build                 # tsc + vite build
 .venv/bin/python -m ingestion.enable_banking connect nlb|revolut   # bank consent (prints a link)
 .venv/bin/python -m ingestion.enable_banking sync
@@ -70,6 +70,7 @@ Two layers: `raw_transactions` (exact bank/CSV payloads) → `transactions`, reb
 - **De-duplication:** CSV and API copies match one-to-one on (date, amount); Revolut matches API `value_date` against the CSV *Completed Date*. The CSV row wins and keeps the transaction id; the twin is stored as booking status `DUPLICATE`. Identical same-day NLB purchases get stable ids (`sha(ext|#n)`).
 - **Own transfers:** NLB ↔ Revolut pairs within 48 h, or up to 5 days when the NLB side mentions REVOLUT and the Revolut side is a top-up. `TRADING 212` is treated as an internal transfer (savings). Transfers never count as spending.
 - **Rules:** `merchant_rules` by priority, then pattern length. Unmatched rows get `Ostalo`. "To review" = `Ostalo`, no rule, not reviewed.
+- **Always categorise this merchant** (detail drawer, `cleaner.plan_merchant_rule`/`save_merchant_rule`): offered only when the chosen category differs from what the rules give (never for transfers or incoming Flik). It edits the merchant's own plain rule that sorts the row in place, else saves one like `create_rule` (`rule_pattern`, priority 200, raised above the rule that sorts it now). Rebuild re-applies it to unreviewed rows only; the hand-edited row stays reviewed. `affected` = other rows whose category changes. Undo restores the rule row exactly and rebuilds, which returns every row to its earlier state (tested).
 - **Effective amount:** expense amount plus linked Flik reimbursements; analytics use it, and expand splits by category.
 
 ## Categories
@@ -96,7 +97,7 @@ Two layers: `raw_transactions` (exact bank/CSV payloads) → `transactions`, reb
 
 ## API
 
-`GET /api/overview?month=` (includes `monte_carlo`), `GET /api/transactions?month&category&source&search&unreviewed_only`, `PATCH /api/transactions/{id}` (category, fixed override, reviewed, `create_rule`), `POST /api/transactions/{id}/splits`, `POST /api/transactions/{id}/link-flik`, `DELETE /api/links/{id}`, `GET /api/patterns?days=`, `GET /api/patterns/sankey?month=`, `GET /api/datamining/insights`, `GET /api/subscriptions`, `POST /api/subscriptions/hide|restore`, `GET /api/budgets?month=` (budgets + suggestions), `PUT /api/budgets` (`{category, limit}`; null/0 removes), `GET /api/rules/unreviewed-groups`, `POST /api/rules/bulk-assign`, `GET|POST /api/rules`, `DELETE /api/rules/{id}`, `GET /api/anomalies?days=` (with explanations), `POST /api/anomalies/ack`, `GET /api/anomalies/bands?days=`, `POST /api/simulator`, `GET|PUT /api/settings`, `POST /api/sync`, `POST /api/import-csv`, `GET /api/health`, `POST /api/backup`. Unknown `/api/*` → JSON 404; any other GET serves `frontend/dist` (index.html for app routes) when built.
+`GET /api/overview?month=` (includes `monte_carlo`), `GET /api/transactions?month&category&source&search&unreviewed_only`, `PATCH /api/transactions/{id}` (category, fixed override, reviewed, `create_rule`), `GET /api/transactions/{id}/rule-preview?category=` (`{merchant, pattern, rule_category, affected, offer, existing_rule}`), `POST /api/transactions/{id}/rule` (`{category}` → `{rule, affected, undo}`), `POST /api/transactions/{id}/splits`, `POST /api/transactions/{id}/link-flik`, `DELETE /api/links/{id}`, `GET /api/patterns?days=`, `GET /api/patterns/sankey?month=`, `GET /api/datamining/insights`, `GET /api/subscriptions`, `POST /api/subscriptions/hide|restore`, `GET /api/budgets?month=` (budgets + suggestions), `PUT /api/budgets` (`{category, limit}`; null/0 removes), `GET /api/rules/unreviewed-groups`, `POST /api/rules/bulk-assign`, `GET|POST /api/rules`, `DELETE /api/rules/{id}`, `POST /api/rules/undo` (the `undo` from `/rule`: deletes the new rule or restores the replaced one, then rebuilds), `GET /api/anomalies?days=` (with explanations), `POST /api/anomalies/ack`, `GET /api/anomalies/bands?days=`, `POST /api/simulator`, `GET|PUT /api/settings`, `POST /api/sync`, `POST /api/import-csv`, `GET /api/health`, `POST /api/backup`. Unknown `/api/*` → JSON 404; any other GET serves `frontend/dist` (index.html for app routes) when built.
 
 Security: CORS and an Origin check allow writes only from the Vite dev server and the app's own origins (`config.origins()`); `TrustedHostMiddleware` allows `localhost`, `127.0.0.1`, `BIND_HOST` and `ALLOWED_HOSTS`; writes (API and daily job) share `database.write_lock`.
 

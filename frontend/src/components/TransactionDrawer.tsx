@@ -1,12 +1,12 @@
-import { Plus, Trash2, X } from '../lib/icons'
+import { Check, CloudLightning, Plus, Trash2, Undo2, X } from '../lib/icons'
 import PxSelect from './PxSelect'
 import { Tile } from './ui'
 import { txLook } from '../lib/categoryLook'
 import { useLeave } from '../lib/motion'
-import { catOptions, locale, t as tr } from '../lib/i18n'
+import { catLabel, catOptions, locale, plural, t as tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CATEGORIES, eur, getTransactions, linkFlik, patchTx, saveSplits, unlink, type Tx } from '../lib/api'
+import { CATEGORIES, eur, getTransactions, linkFlik, patchTx, rulePreview, saveMerchantRule, saveSplits, undoRule, unlink, type RulePreview, type RuleUndo, type Tx } from '../lib/api'
 
 const TABS = ['Kategorija in pravilo', 'Razdeli račun', 'Poveži Flik'] as const   // ids; shown through tabName()
 const tabName = (id: (typeof TABS)[number]) => id === TABS[0] ? tr('Kategorija in pravilo', 'Category and rule') : id === TABS[1] ? tr('Razdeli račun', 'Split receipt') : tr('Poveži Flik', 'Link Flik')
@@ -64,17 +64,41 @@ type P = { tx: Tx; run: (a: () => Promise<unknown>, done?: () => void) => void; 
 function CategoryTab({ tx, run, busy, close }: P) {
   const [category, setCategory] = useState(tx.category)
   const [fixed, setFixed] = useState(String(tx.is_fixed_override ?? ''))
-  const [rule, setRule] = useState(false)
+  const [preview, setPreview] = useState<RulePreview | null>(null)
+  const [note, setNote] = useState<{ text: string; undo?: RuleUndo } | null>(null)
   const before = String(tx.is_fixed_override ?? '')
+  const edits = () => ({ category, is_reviewed: true, ...(fixed !== before ? { is_fixed_override: fixed === '' ? null : +fixed } : {}) })
+  useEffect(() => {   // re-asked after every save or undo (note changes), so the offer follows the rules
+    let live = true
+    rulePreview(tx.id, category).then(p => { if (live) setPreview(p) }, () => {})
+    return () => { live = false }
+  }, [tx, category, note])
+  const p = preview?.category === category && preview.offer ? preview : null
+  const always = () => run(async () => {
+    if (category !== tx.category || fixed !== before) await patchTx(tx.id, edits())   // this row keeps its own category
+    const r = await saveMerchantRule(tx.id, category)
+    setNote({ text: `${tr('Pravilo shranjeno', 'Rule saved')} · ${r.affected} ${plural(r.affected, ['transakcija posodobljena', 'transakciji posodobljeni', 'transakcije posodobljene', 'transakcij posodobljenih'], ['transaction updated', 'transactions updated'])}`, undo: r.undo })
+  })
+  const undo = (u: RuleUndo) => run(async () => { await undoRule(u); setNote({ text: tr('Razveljavljeno. Pravila in transakcije so kot prej.', 'Undone. Rules and transactions are as before.') }) })
   return <>
     <label className="block label">{tr('Kategorija', 'Category')}
       <PxSelect aria-label={tr('Kategorija', 'Category')} className="w-full mt-1.5" value={category} onChange={setCategory} options={catOptions(CATEGORIES)} /></label>
+    {note && <div role="status" className="flex items-center gap-3 px-3 py-2 bg-canvas shadow-[inset_0_0_0_2px_#2C2870]">
+      <Check size={18} className="text-[#3DFF7A]" /><span className="text-sm mr-auto">{note.text}</span>
+      {note.undo && <button className="btn !m-0 shrink-0" disabled={busy} onClick={() => undo(note.undo!)}><Undo2 size={14} />{tr('Razveljavi', 'Undo')}</button>}
+    </div>}
+    {p && <button type="button" disabled={busy} onClick={always} title={p.existing_rule ? `${p.existing_rule.pattern} → ${catLabel(p.existing_rule.category)}` : p.pattern}
+      className="w-full flex items-start gap-3 px-3 py-3 min-h-[44px] text-left bg-canvas shadow-[inset_0_0_0_2px_#4B45A8] hover:bg-elevated active:bg-elevated disabled:opacity-40">
+      <CloudLightning size={18} className="text-[#FFD23F] mt-0.5" />
+      <span className="min-w-0">
+        <span className="block text-[15px] leading-snug">{tr(`Vedno kategoriziraj »${p.merchant}« kot ${catLabel(category)}`, `Always categorise “${p.merchant}” as ${catLabel(category)}`)}</span>
+        <span className="block text-[13px] text-text-secondary mt-1"><span className="num text-[#2CE8F5]">{p.affected ? tr(`+ ${p.affected} preteklih`, `+ ${p.affected} past`) : tr('Samo prihodnje', 'Future ones only')}</span>
+          {p.existing_rule && <> · {tr('Zamenja pravilo', 'Replaces rule')}: {catLabel(p.existing_rule.category)}</>}</span>
+      </span>
+    </button>}
     <label className="block label">{tr('Vrsta', 'Type')}
       <PxSelect aria-label={tr('Vrsta', 'Type')} className="w-full mt-1.5" value={fixed} onChange={setFixed} options={[{ value: '', label: tr('Samodejno', 'Automatic') }, { value: '1', label: tr('Stalni strošek', 'Fixed cost') }, { value: '0', label: tr('Spremenljiv strošek', 'Variable cost') }]} /></label>
-    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule} onChange={e => setRule(e.target.checked)} />{tr('Shrani pravilo za prihodnje transakcije', 'Save a rule for future transactions')}</label>
-    <button className="btn go w-full justify-center" disabled={busy} onClick={() => run(() => patchTx(tx.id, {
-      category, is_reviewed: true, create_rule: rule, ...(fixed !== before ? { is_fixed_override: fixed === '' ? null : +fixed } : {}),
-    }), close)}>{tr('Shrani', 'Save')}</button>
+    <button className="btn go w-full justify-center" disabled={busy} onClick={() => run(() => patchTx(tx.id, edits()), close)}>{tr('Shrani', 'Save')}</button>
   </>
 }
 

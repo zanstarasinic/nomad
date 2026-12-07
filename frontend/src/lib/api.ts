@@ -85,6 +85,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 export const getTransactions = (q: Record<string, string>) => call<Tx[]>('/transactions?' + new URLSearchParams(q))
 export const patchTx = (id: number, body: object) => call<Tx>(`/transactions/${id}`, send('PATCH', body))
+export interface RulePreview { merchant: string; pattern: string; category: string; rule_category: string; affected: number; offer: boolean; existing_rule: Rule | null }
+export interface RuleUndo { rule_id: number; previous: Omit<Rule, 'id'> | null }
+export const rulePreview = (id: number, category: string) => call<RulePreview>(`/transactions/${id}/rule-preview?` + new URLSearchParams({ category }))
+export const saveMerchantRule = (id: number, category: string) => call<{ rule: Rule; affected: number; undo: RuleUndo }>(`/transactions/${id}/rule`, send('POST', { category }))
+export const undoRule = (undo: RuleUndo) => call('/rules/undo', send('POST', undo))
 export const saveSplits = (id: number, splits: Split[]) => call<Tx>(`/transactions/${id}/splits`, send('POST', splits))
 export const linkFlik = (id: number, other: number, amount: number) =>
   call<Tx>(`/transactions/${id}/link-flik`, send('POST', { reimbursement_transaction_id: other, linked_amount: amount }))

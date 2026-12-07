@@ -172,3 +172,54 @@ def test_text_follows_the_requested_language():
     finally:
         i18n.set_lang("sl")
     assert i18n.eur(-1234.5) == "−€1.234,50" and i18n.cat("Hrana zunaj") == "Hrana zunaj"
+
+
+CAFE = ("Datum;Namen;Prejemnik / Plačnik;Breme;Dobro\n01.12.2026;POS NAKUP KAVARNA ZVEZDA 1234;;3,20;\n"
+        "05.12.2026;POS NAKUP KAVARNA ZVEZDA 5678;;2,80;\n10.11.2026;POS NAKUP KAVARNA ZVEZDA 9012;;4,10;\n"
+        "12.11.2026;POS NAKUP SPAR 3456;;20,00;\n")
+
+
+def _state(client):
+    return client.get("/api/transactions").json(), client.get("/api/rules").json()
+
+
+def test_always_categorise_merchant_skips_reviewed_and_undoes_exactly(client, data):
+    client.post("/api/import-csv", files={"file": ("c.csv", CAFE.encode())}, data={"source": "nlb"})
+    cafe = sorted((t for t in client.get("/api/transactions").json() if t["merchant_clean"] == "Kavarna Zvezda"),
+                  key=lambda t: t["timestamp"])
+    old, a, b = (t["id"] for t in cafe)          # Nov, 1 Dec, 5 Dec
+    client.patch(f"/api/transactions/{old}", json={"category": "Druženje / Zabava"})   # owner reviewed it
+    client.patch(f"/api/transactions/{a}", json={"category": "Hrana zunaj"})
+    p = client.get(f"/api/transactions/{a}/rule-preview?category=Hrana zunaj").json()
+    assert (p["merchant"], p["pattern"], p["affected"], p["offer"], p["existing_rule"], p["rule_category"]) == \
+        ("Kavarna Zvezda", "Kavarna Zvezda", 1, True, None, "Ostalo")
+    before = _state(client)
+    r = client.post(f"/api/transactions/{a}/rule", json={"category": "Hrana zunaj"}).json()
+    assert r["affected"] == 1 and r["undo"]["previous"] is None and r["rule"]["priority"] == 200
+    tx = {t["id"]: t for t in client.get("/api/transactions").json()}
+    assert (tx[a]["category"], tx[b]["category"], tx[old]["category"]) == ("Hrana zunaj", "Hrana zunaj", "Druženje / Zabava")
+    assert not client.get(f"/api/transactions/{a}/rule-preview?category=Hrana zunaj").json()["offer"]
+    assert client.post("/api/rules/undo", json=r["undo"]).json() == {"ok": True}
+    assert _state(client) == before
+    assert client.post("/api/rules/undo", json=r["undo"]).status_code == 404
+    assert client.get(f"/api/transactions/{a}/rule-preview?category=Nope").status_code == 422
+    assert client.post("/api/transactions/999/rule", json={"category": "Ostalo"}).status_code == 404
+
+
+def test_always_categorise_replaces_merchant_rule_and_undo_restores_it(client, data):
+    client.post("/api/import-csv", files={"file": ("c.csv", CAFE.encode())}, data={"source": "nlb"})
+    spar = [t["id"] for t in client.get("/api/transactions?search=spar").json()]
+    assert len(spar) == 2
+    seed = next(r for r in client.get("/api/rules").json() if r["pattern"] == "SPAR")
+    p = client.get(f"/api/transactions/{spar[0]}/rule-preview?category=Osebni nakupi / Oprema").json()
+    assert p["existing_rule"]["id"] == seed["id"] and p["affected"] == 1 and p["offer"] and p["pattern"] == "SPAR"
+    assert not client.get(f"/api/transactions/{spar[0]}/rule-preview?category=Trgovina / Vsakdan").json()["offer"]
+    client.patch(f"/api/transactions/{spar[0]}", json={"category": "Osebni nakupi / Oprema"})
+    before = _state(client)
+    r = client.post(f"/api/transactions/{spar[0]}/rule", json={"category": "Osebni nakupi / Oprema"}).json()
+    assert r["rule"]["id"] == seed["id"] and r["affected"] == 1
+    assert r["undo"]["previous"] == {k: seed[k] for k in ("pattern", "is_regex", "merchant_clean", "category", "is_fixed_default", "priority")}
+    assert len(client.get("/api/rules").json()) == len(before[1])
+    assert {t["category"] for t in client.get("/api/transactions?search=spar").json()} == {"Osebni nakupi / Oprema"}
+    client.post("/api/rules/undo", json=r["undo"])
+    assert _state(client) == before

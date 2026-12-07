@@ -78,15 +78,39 @@ def patch_transaction(tx_id: int, body: TxPatch, conn=DB):
             conn.execute("UPDATE transactions SET category=?, is_fixed_override=?, is_reviewed=? WHERE id=?",
                          (category, fixed, int(reviewed), tx_id))
             if body.create_rule:
-                text = cleaner.normalize(tx["raw_description"])
                 name = tx["merchant_clean"]
                 conn.execute("""INSERT INTO merchant_rules (pattern, merchant_clean, category, is_fixed_default, priority)
                     VALUES (?, ?, ?, ?, 200) ON CONFLICT(pattern) DO UPDATE SET merchant_clean=excluded.merchant_clean,
                     category=excluded.category, is_fixed_default=excluded.is_fixed_default, is_regex=0, priority=200""",
-                             (name if name.lower() in text.lower() else text, name, category, int(fixed == 1)))
+                             (cleaner.rule_pattern(tx["raw_description"], name), name, category, int(fixed == 1)))
         if body.create_rule:
             cleaner.rebuild_transactions(conn)
         return transaction_json(conn, [find_tx(conn, tx_id)])[0]
+
+
+@router.get("/api/transactions/{tx_id}/rule-preview")
+def rule_preview(tx_id: int, category: Category, conn=DB):
+    """What 'always categorise this merchant as <category>' would do, before it is done."""
+    tx = find_tx(conn, tx_id)
+    target, fields, after = cleaner.plan_merchant_rule(conn, tx, category)
+    now = cleaner.classify(tx["raw_description"], tx["amount"], cleaner.load_rules(conn))[1]
+    return {"merchant": tx["merchant_clean"], "pattern": fields["pattern"], "category": category,
+            "rule_category": now, "affected": cleaner.recategorised(conn, after, tx_id),
+            # Only worth offering when rules would sort it differently and a rule can change that.
+            "offer": now != category and not tx["is_internal_transfer"]
+                     and not cleaner.is_flik_in(tx["raw_description"], tx["amount"]),
+            "existing_rule": dict(target) if target and target["category"] != category else None}
+
+
+class MerchantRule(BaseModel):
+    category: Category
+
+
+@router.post("/api/transactions/{tx_id}/rule")
+def merchant_rule(tx_id: int, body: MerchantRule, conn=DB):
+    """Save or update this merchant's rule and re-apply it to unreviewed rows; returns `undo` for POST /api/rules/undo."""
+    with write_lock:
+        return cleaner.save_merchant_rule(conn, find_tx(conn, tx_id), body.category)
 
 
 class Split(BaseModel):

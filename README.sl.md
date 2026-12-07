@@ -181,7 +181,7 @@ Dvakratni uvoz istega obdobja je varen: dvojniki med CSV in bančnimi podatki se
 ### 5. Prilagodi si
 
 - Nastavi **mesečno mejo porabe**, **cilj varčevanja** in pragove opozoril pod *Sinhronizacija in pravila → Nastavitve*.
-- Razvrsti, kar je pristalo v *Ostalo*: rožnata značka na *Transakcijah* jih šteje. Obkljukaj *Shrani pravilo* in prihodnja plačila iz te trgovine se razvrstijo sama.
+- Razvrsti, kar je pristalo v *Ostalo*: rožnata značka na *Transakcijah* jih šteje. Plačilu spremeni kategorijo in tapni *Vedno kategoriziraj »trgovina« kot …*: pravilo se shrani, premaknejo se tudi pretekla plačila te trgovine (prej pokaže, koliko; ročno razvrščena ostanejo), *Razveljavi* pa vse vrne.
 
 ## Načini zagona
 
