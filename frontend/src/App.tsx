@@ -10,6 +10,7 @@ import { weatherOf } from './lib/weather'
 import Anomalies from './pages/Anomalies'
 import Budgets from './pages/Budgets'
 import Calendar from './pages/Calendar'
+import Goals from './pages/Goals'
 import Overview from './pages/Overview'
 import Patterns from './pages/Patterns'
 import Simulator from './pages/Simulator'
@@ -57,6 +58,7 @@ export default function App() {
       <Fragment key={epoch}>{page === 'Transactions' ? <Transactions key={JSON.stringify(filter) + review} reviewFirst={review} initial={filter} changed={reload} />
         : page === 'Patterns' ? <Patterns /> : page === 'Subscriptions' ? <Subscriptions />
         : page === 'Budgets' ? <Budgets month={month} setMonth={setMonth} thisMonth={thisMonth} />
+        : page === 'Goals' ? <Goals />
         : page === 'Anomalies' ? <Anomalies go={go} /> : page === 'Simulator' ? <Simulator />
         : page === 'Sync & Rules' ? <SyncRules accounts={data?.accounts ?? []} changed={reload} />
         : error || !data ? <main className="page"><State error={error} retry={reload} /></main>

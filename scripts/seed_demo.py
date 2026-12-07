@@ -57,6 +57,7 @@ def build(today: date, rng: random.Random):
         if d.day == 8:  card(d, "Netflix.com", -10.99, 9)
         if d.day == 12: card(d, "Spotify", -6.99, 9)
         if d.day == 19: card(d, "Apple iCloud", -2.99, 9)
+        if d.day == 6:  bank(d, "TRADING 212 UK LTD PRENOS", -150.00)   # savings: an internal transfer, never spending
         if d.day == 28: bank(d, "NADOMESTILO ZA VODENJE RACUNA", -3.50)
         if d.day in (4, 18):
             bank(d, "PRENOS NA REVOLUT", -200.00)

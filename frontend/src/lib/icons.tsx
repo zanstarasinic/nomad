@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react'
 import {
   ArrowDown as PxArrowDown, ArrowUp as PxArrowUp, ArrowsHorizontal as PxArrowsHorizontal, Calendar as PxCalendar, Chart as PxChart, Check as PxCheck, ChevronLeft as PxChevronLeft, ChevronRight as PxChevronRight, Close as PxClose, CloudSun as PxCloudSun, Coins as PxCoins, EyeOff as PxEyeOff, Heart as PxHeart, Layout as PxLayout, Link as PxLink, Menu as PxMenu, MoreHorizontal as PxMoreHorizontal, Plus as PxPlus, Reload as PxReload, Repeat as PxRepeat, SettingsCog as PxSettingsCog, Sliders as PxSliders, SortVertical as PxSortVertical, Sun as PxSun, Trash as PxTrash, TrendingUp as PxTrendingUp, Trophy as PxTrophy, Undo as PxUndo, Upload as PxUpload, Wallet as PxWallet, WarningDiamond as PxWarningDiamond, Zap as PxZap,
-  Search as PxSearch, ShoppingBag as PxShoppingBag, Coffee as PxCoffee, Truck as PxTruck, Bus as PxBus, Shirt as PxShirt, Monitor as PxMonitor, Gift as PxGift, Music as PxMusic, Gamepad as PxGamepad, Banknote as PxBanknote, CreditCard as PxCreditCard, Users as PxUsers, Archive as PxArchive, Filter as PxFilter,
+  Search as PxSearch, ShoppingBag as PxShoppingBag, Coffee as PxCoffee, Truck as PxTruck, Bus as PxBus, Shirt as PxShirt, Monitor as PxMonitor, Gift as PxGift, Music as PxMusic, Gamepad as PxGamepad, Banknote as PxBanknote, CreditCard as PxCreditCard, Users as PxUsers, Archive as PxArchive, Filter as PxFilter, Flag as PxFlag, Pencil as PxPencil,
 } from 'pixelarticons/react'
 
 /** Pixel icons (pixelarticons, MIT) behind the names the app already uses. Drawn crisp at whole-pixel sizes. */
@@ -21,4 +21,5 @@ export const TrendingUp = icon(PxTrendingUp as unknown as C), Link = icon(PxLink
 export const Coins = icon(PxCoins as unknown as C), Heart = icon(PxHeart as unknown as C), Trophy = icon(PxTrophy as unknown as C), Wallet = icon(PxWallet as unknown as C)
 export const More = icon(PxMoreHorizontal as unknown as C)
 export const Search = icon(PxSearch as unknown as C), ShoppingBag = icon(PxShoppingBag as unknown as C), Coffee = icon(PxCoffee as unknown as C), Truck = icon(PxTruck as unknown as C), Bus = icon(PxBus as unknown as C), Shirt = icon(PxShirt as unknown as C), Monitor = icon(PxMonitor as unknown as C), Gift = icon(PxGift as unknown as C), Music = icon(PxMusic as unknown as C), Gamepad = icon(PxGamepad as unknown as C), Banknote = icon(PxBanknote as unknown as C), CreditCard = icon(PxCreditCard as unknown as C), Users = icon(PxUsers as unknown as C), Archive = icon(PxArchive as unknown as C), Filter = icon(PxFilter as unknown as C)
+export const Flag = icon(PxFlag as unknown as C), Pencil = icon(PxPencil as unknown as C)
 export { Close as X }

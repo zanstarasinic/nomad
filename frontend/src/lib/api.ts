@@ -144,3 +144,19 @@ export function inDays(iso: string, from = new Date()) {
   return t(`čez ${d} dni`, `in ${d} days`)
 }
 export const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
+export interface Deposit { id: string; date: string; amount: number; note?: string; tx?: number }
+export interface Goal {
+  id: string; name: string; target: number; deadline: string | null; created: string; deposits: Deposit[]; archived: boolean
+  saved: number; left: number; pct: number; done: boolean; months_left: number | null; per_month_needed: number | null
+  expected: number | null; on_track: boolean | null; eta: string | null; avg_monthly: number | null; status: 'done' | 'ok' | 'behind' | 'overdue' | 'open'
+}
+export interface Goals {
+  goals: Goal[]; archived: Goal[]; savings_this_month: number; savings_target: number; needed_per_month: number
+  suggestion: { transaction_id: number; date: string; amount: number } | null
+}
+export const getGoals = () => call<Goals>('/goals')
+export const addGoal = (g: { name: string; target: number; deadline?: string | null } | Goal) => call<Goal>('/goals', send('POST', g))
+export const patchGoal = (id: string, body: Partial<Pick<Goal, 'name' | 'target' | 'deadline' | 'archived'>>) => call<Goal>(`/goals/${id}`, send('PATCH', body))
+export const deleteGoal = (id: string) => call<Goal>(`/goals/${id}`, { method: 'DELETE' })
+export const addDeposit = (id: string, d: { amount: number; date?: string; note?: string; tx?: number; id?: string }) => call<Deposit>(`/goals/${id}/deposits`, send('POST', d))
+export const deleteDeposit = (id: string, dep: string) => call<Deposit>(`/goals/${id}/deposits/${dep}`, { method: 'DELETE' })

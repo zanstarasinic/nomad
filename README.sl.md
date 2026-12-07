@@ -65,6 +65,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 | **Vzorci** | Je ta mesec dražji od običajnega? Kateri dnevi v tednu so najdražji? Kakšne vrste dni imam? |
 | **Naročnine** | Kaj plačujem vsak mesec in katera naročnina se je pravkar podražila? |
 | **Proračuni** | Koliko mi še ostane od mesečne meje za hrano, dostavo ali stave in ali porabljam hitreje od plana? |
+| **Cilji** | Ali bom do junija zbral za potovanje na Japonsko in ali vsi cilji skupaj gredo v to, kar mesečno privarčujem? |
 | **Odstopanja** | Je kaj nenavadnega? Čuden znesek, val nakupov, drag prvi nakup pri novem trgovcu ali kategorija, ki tiho raste. |
 | **Simulator** | Če bi na teden porabil €10 manj za dostavo hrane, koliko bi prihranil v enem letu? |
 | **Sinhronizacija in pravila** | Sinhronizacija bank, uvoz CSV, varnostne kopije, nastavitve in pravila, ki razvrščajo plačila. |
@@ -86,6 +87,7 @@ NOMAD prebere transakcije z računov **NLB** in **Revolut**, počisti imena trgo
 - **Lastni prenosi.** Prenos €200 z NLB na Revolut ni poraba. NOMAD poveže obe strani in ju izpusti.
 - **Naročnine in podražitve.** Najde jih samodejno iz rednih plačil. Napačno (npr. mesečni dvig gotovine) lahko skriješ, z možnostjo razveljavitve, in jo kadarkoli vrneš.
 - **Proračuni po kategorijah.** Mesečna meja za kategorijo s HP-vrstico in oznako, kje bi moral biti danes; predlogi iz zadnjih treh mesecev jo dodajo z enim dotikom. Odstranitev najprej vpraša in jo lahko razveljaviš; jutranji povzetek enkrat pove, ko kategorija preseže mejo.
+- **Cilji varčevanja.** Znesek z neobveznim rokom (»Potovanje Japonska, €1.500 do junija«); pologe in dvige vpisuješ sam. Vsak cilj ima vrstico iz blokov, koliko potrebuje na mesec do roka (brez roka: kdaj ga dosežeš ob zadnjem tempu) in ali si na poti. Stran primerja nakazila na Trading 212 v tem mesecu z mesečnim ciljem varčevanja in tako nakazilo z enim dotikom ponudi kot polog. Cilje arhiviraš, nikoli se ne izbrišejo tiho; odstranitev pologa ali izbris arhiviranega cilja najprej vpraša in ju lahko razveljaviš.
 - **Razdeljeni računi.** En račun iz trgovine lahko razdeliš med več kategorij.
 - **Vračila prek Flika.** Ko ti prijatelj vrne denar, ga povežeš z originalnim stroškom in šteje le tvoj del.
 - **Soglasje banke.** Dostop do banke velja 180 dni. NOMAD odšteva dni in te opozori dva tedna pred iztekom.
@@ -259,6 +261,7 @@ core/cleaner.py             imena trgovcev, pravila, povezovanje prenosov, ponov
 core/adjustments.py         razdeljeni računi in povezave Flik
 core/analytics.py           naročnine, odstopanja, varno za porabo, simulator
 core/budgets.py             mesečni proračuni po kategorijah, predlogi
+core/goals.py               cilji varčevanja: pologi, tempo, privarčevano ta mesec
 core/datamining.py          napoved meseca, lezenje kategorij, zaporedja, arhetipi dni
 core/insights.py            razlage odstopanj v preprostem jeziku
 core/i18n.py                slovenščina in angleščina za besedila, ki jih piše strežnik

@@ -130,3 +130,9 @@ html:not([data-pulling]) .pull-shift { transition: transform .3s var(--ease-shee
 @keyframes fade-in { from { opacity: 0 } }
 @keyframes fade-out { to { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-out, .fade-in, .fade-out { animation: none } }
+
+/* Reached goal (Cilji): green pixel frame, the badge flashes a few times like a level-clear screen. */
+.quest-done { --border-subtle: #3DFF7A88 }
+.quest-badge { animation: quest-flash .9s steps(2) 3 }
+@keyframes quest-flash { 50% { background: #FFD23F; box-shadow: inset 0 0 0 2px #FFD23F } }
+@media (prefers-reduced-motion: reduce) { .quest-badge { animation: none } }

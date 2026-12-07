@@ -9,7 +9,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.deps import get_db  # noqa: F401  (tests override this dependency via api.main)
-from api.routers import anomalies, budgets, overview, rules, settings, simulator, subscriptions, system, transactions
+from api.routers import anomalies, budgets, goals, overview, rules, settings, simulator, subscriptions, system, transactions
 from core import config, database, i18n, scheduler
 from ingestion import enable_banking
 
@@ -66,7 +66,7 @@ async def bank_error(_, e):
     return JSONResponse({"detail": str(e)}, 502)
 
 
-for module in (overview, transactions, subscriptions, budgets, rules, anomalies, simulator, settings, system):
+for module in (overview, transactions, subscriptions, budgets, goals, rules, anomalies, simulator, settings, system):
     app.include_router(module.router)
 
 
