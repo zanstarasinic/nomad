@@ -248,7 +248,8 @@ cd frontend && npm run build             # preverjanje tipov in produkcijska gra
 <summary><b>Zgradba projekta</b></summary>
 
 ```
-api/main.py                 vse končne točke /api; v produkciji streže zgrajeno aplikacijo
+api/main.py                 aplikacija, vmesna programska oprema, usmerjevalniki; v produkciji streže zgrajeno aplikacijo
+api/routers/                končne točke /api po področjih (pregled, transakcije, pravila …)
 core/config.py              nastavitve iz .env, mapa ./data, dovoljeni gostitelji
 core/database.py            shema, kategorije, začetna pravila, privzete nastavitve
 core/records.py             branje vrstic bančnega API in CSV, odstranjevanje dvojnikov

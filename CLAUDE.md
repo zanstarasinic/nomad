@@ -48,7 +48,9 @@ Gotchas: `core/config.py` reads `.env` at import, so restart after changing it. 
 | `core/datamining.py` | Monte Carlo month-end forecast, category drift (Mann-Whitney U), 48 h behaviour chains, day archetypes (K-Means); `common_start_date` alignment |
 | `ingestion/enable_banking.py` | JWT client, connect (consent), sync with pagination |
 | `ingestion/csv_importer.py` | Revolut and NLB Klik CSV import |
-| `api/main.py` | All endpoints under `/api/*`; a middleware sets the request language from `X-Nomad-Lang` (sent by the app) or the `language` setting |
+| `api/main.py` | App, lifespan, middlewares (host, gzip, CORS, write-origin check; language from `X-Nomad-Lang` sent by the app, else the `language` setting), error handlers, `include_router`, then the `/api/*` JSON 404 and the built frontend (must stay after the routers) |
+| `api/deps.py`, `api/models.py` | `get_db`/`DB`, `write_lock`, `MONTH`, `UNREVIEWED` SQL; shared request models (`Category`, `Merchant`) |
+| `api/routers/` | Endpoints by domain: `overview` (overview, patterns, sankey, data mining), `transactions` (+ splits, Flik links), `subscriptions`, `rules`, `anomalies`, `simulator`, `settings`, `system` (sync, CSV import, health, backup) |
 | `core/i18n.py` | Slovenian/English for server-written text: `t()`, `eur()`, `day()`, `cat()` (category labels), language in a context variable |
 | `frontend/src/pages/` | Overview, Calendar, Transactions, Patterns, Subscriptions, Anomalies, Simulator, SyncRules |
 | `frontend/src/components/` | Sidebar (≥768 px), TabBar + Sheet (phones), BillList, DailyBars, MonthCalendar, MerchantTriage, PxSelect, TransactionDrawer, WidgetErrorBoundary, ui |

@@ -248,7 +248,8 @@ cd frontend && npm run build             # type check and production build
 <summary><b>Project layout</b></summary>
 
 ```
-api/main.py                 all /api endpoints; serves the built app in production
+api/main.py                 app, middlewares, routers; serves the built app in production
+api/routers/                /api endpoints grouped by area (overview, transactions, rules …)
 core/config.py              settings from .env, the ./data folder, allowed hosts
 core/database.py            schema, categories, seed rules, default settings
 core/records.py             parse bank API and CSV rows, de-duplicate
